@@ -34,6 +34,13 @@ void UCyberBeatSongData::ParseMusicEvents()
         else                                                                     NewEvent.EventType = EMusicEventType::Beat;
 
         NewEvent.Lane = Parts.Num() > 2 ? FCString::Atoi(*Parts[2].TrimStartAndEnd()) : -1;
+        if (Parts.Num() > 3)
+        {
+            const FString KindText = Parts[3].TrimStartAndEnd();
+            if (KindText.Equals(TEXT("Flying"), ESearchCase::IgnoreCase) || KindText.Equals(TEXT("Air"), ESearchCase::IgnoreCase)) NewEvent.EnemyType = 1;
+            else if (KindText.Equals(TEXT("Ground"), ESearchCase::IgnoreCase))                                                      NewEvent.EnemyType = 0;
+        }
+
         MusicEvents.Add(NewEvent);
     }
 

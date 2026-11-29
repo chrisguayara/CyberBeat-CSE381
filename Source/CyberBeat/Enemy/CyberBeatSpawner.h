@@ -21,7 +21,7 @@ public:
 protected:
     virtual void BeginPlay() override;
 
-    void SpawnForEvent(float EventTime, int32 EventLane);
+    void SpawnForEvent(float EventTime, int32 EventLane, int32 EventEnemyType);
     void UpdateEnemyGlow();
 
     UPROPERTY(EditAnywhere, Category = "Spawning")

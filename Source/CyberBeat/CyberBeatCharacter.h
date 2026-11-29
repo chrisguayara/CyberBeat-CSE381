@@ -160,4 +160,12 @@ public:
 	void TryAttack(bool bAirAttack = false);
 	void PlayAttackEffect();
 	bool CanPause() const { return !bGameEnded && !bCountingDown; }
+
+	int32 GetCurrentLane() const { return CurrentLane; }
+	void SetAttackEnabled(bool bEnabled) { bAttackEnabled = bEnabled; }
+
+	UPROPERTY(EditAnywhere, Category = "Tutorial")
+	bool bSkipCountdown = false;   
+
+	bool bAttackEnabled = true;
 };

@@ -45,6 +45,8 @@ void ACyberBeatTrack::OnConstruction(const FTransform& Transform)
     {
         const float LaneDeg = i * 45.f;
         const float LaneRad = FMath::DegreesToRadians(LaneDeg);
+    
+     
 
         if (Slices.IsValidIndex(i) && Slices[i])
         {
@@ -65,6 +67,8 @@ void ACyberBeatTrack::OnConstruction(const FTransform& Transform)
             if (MarkerMaterial) { HitMarkers[i]->SetMaterial(0, MarkerMaterial); }
         }
     }
+
+    ApplyLaneState();
 }
 
 void ACyberBeatTrack::BeginPlay()
@@ -91,6 +95,9 @@ void ACyberBeatTrack::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
 
+    
+
+
     for (int32 i = 0; i < NumLanes; ++i)
     {
         ActiveAlpha[i] = FMath::FInterpTo(ActiveAlpha[i], (i == ActiveLane) ? 1.f : 0.f, DeltaSeconds, ActiveFadeSpeed);
@@ -98,12 +105,20 @@ void ACyberBeatTrack::Tick(float DeltaSeconds)
 
         if (MarkerMIDs.IsValidIndex(i) && MarkerMIDs[i])
         {
+            if (!IsLaneEnabled(i))
+            {
+                MarkerMIDs[i]->SetVectorParameterValue(TEXT("GlowColor"), DisabledMarkerColor);
+                MarkerMIDs[i]->SetScalarParameterValue(TEXT("Intensity"), DisabledMarkerIntensity);
+                continue;
+            }
+
             const FLinearColor Color = FMath::Lerp(MarkerColor, PulseColor[i], PulseAlpha[i]);
             const float Intensity = FMath::Lerp(MarkerIdleIntensity, MarkerActiveIntensity, ActiveAlpha[i])
-                                  + PulseAlpha[i] * PulseIntensity;
+                + PulseAlpha[i] * PulseIntensity;
             MarkerMIDs[i]->SetVectorParameterValue(TEXT("GlowColor"), Color);
             MarkerMIDs[i]->SetScalarParameterValue(TEXT("Intensity"), Intensity);
         }
+
     }
     if (LaneMPC && ActiveLane >= 0)
     {
@@ -144,4 +159,45 @@ FVector ACyberBeatTrack::GetLaneHitLocation(int32 Lane) const
 {
     if (!HitMarkers.IsValidIndex(Lane) || !HitMarkers[Lane]) return GetActorLocation();
     return HitMarkers[Lane]->GetComponentLocation() + FVector(0.f, 0.f, 60.f);
+}
+
+
+void ACyberBeatTrack::ApplyLaneState()
+{
+
+    if (OriginalSliceMaterials.Num() != NumLanes) { OriginalSliceMaterials.Init(nullptr, NumLanes); }
+
+    for (int32 i = 0; i < NumLanes; ++i)
+    {
+        if (HitMarkers.IsValidIndex(i) && HitMarkers[i]) { HitMarkers[i]->SetVisibility(true); }
+
+        if (!Slices.IsValidIndex(i) || !Slices[i]) continue;
+
+        Slices[i]->SetVisibility(true);
+
+       
+        UMaterialInterface* Current = Slices[i]->GetMaterial(0);
+        if (Current && Current != DisabledSliceMaterial) { OriginalSliceMaterials[i] = Current; }
+
+        if (!IsLaneEnabled(i) && DisabledSliceMaterial)
+        {
+            Slices[i]->SetMaterial(0, DisabledSliceMaterial);
+        }
+        else if (OriginalSliceMaterials[i])
+        {
+            Slices[i]->SetMaterial(0, OriginalSliceMaterials[i]);
+        }
+    }
+}
+
+
+void ACyberBeatTrack::SetFourLaneMode(bool bEnable)
+{
+    bFourLaneMode = bEnable;
+    ApplyLaneState();
+
+    if (!bEnable)
+    {
+        for (int32 i = 1; i < NumLanes; i += 2) { PulseLane(i, EBeatTimingResult::Perfect); }
+    }
 }

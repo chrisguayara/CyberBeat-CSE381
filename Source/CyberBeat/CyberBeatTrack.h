@@ -33,6 +33,9 @@ public:
     void PulseLane(int32 Lane, EBeatTimingResult Result);
     FVector GetLaneHitLocation(int32 Lane) const;
 
+    void SetFourLaneMode(bool bEnable);
+    bool IsFourLaneMode() const { return bFourLaneMode; }
+
 protected:
     UPROPERTY(VisibleAnywhere, Category = "Components")
     TObjectPtr<USceneComponent> Root;
@@ -63,6 +66,22 @@ protected:
 
     UPROPERTY(EditAnywhere, Category = "Track", meta = (ClampMin = "1.0", Units = "cm"))
     float MarkerWidth = 120.f;
+
+
+    UPROPERTY(EditAnywhere, Category = "Track")
+    bool bFourLaneMode = false;
+
+    bool IsLaneEnabled(int32 Lane) const { return !bFourLaneMode || (Lane % 2 == 0); }
+
+    UPROPERTY(EditAnywhere, Category = "Disabled Lanes")
+    TObjectPtr<UMaterialInterface> DisabledSliceMaterial;
+
+    UPROPERTY(EditAnywhere, Category = "Disabled Lanes")
+    FLinearColor DisabledMarkerColor = FLinearColor(0.15f, 0.15f, 0.15f);
+
+    UPROPERTY(EditAnywhere, Category = "Disabled Lanes", meta = (ClampMin = "0.0"))
+    float DisabledMarkerIntensity = 0.3f;
+
 
     /** Optional. Leave empty to keep the materials already on your slice mesh. */
     UPROPERTY(EditAnywhere, Category = "Look")
@@ -104,4 +123,8 @@ private:
     TArray<float> PulseAlpha;
     TArray<FLinearColor> PulseColor;
     int32 ActiveLane = -1;
+
+    void ApplyLaneState();
+    UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInterface>> OriginalSliceMaterials;
 };
+

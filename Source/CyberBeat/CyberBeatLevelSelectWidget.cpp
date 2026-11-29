@@ -20,6 +20,11 @@ void UCyberBeatLevelSelectWidget::NativeConstruct()
 	{
 		Level2Button->OnClicked.AddDynamic(this, &UCyberBeatLevelSelectWidget::LoadLevel2);
 	}
+
+	if (TutorialButton)
+	{
+		TutorialButton->OnClicked.AddDynamic(this, &UCyberBeatLevelSelectWidget::LoadTutorial);
+	}
 }
 
 void UCyberBeatLevelSelectWidget::LoadLevel1()
@@ -39,3 +44,7 @@ void UCyberBeatLevelSelectWidget::HandleBack()
 	OnBack.Broadcast();
 }
 
+void UCyberBeatLevelSelectWidget::LoadTutorial()
+{
+	UGameplayStatics::OpenLevel(this, FName("Lvl_Tutorial"));
+}

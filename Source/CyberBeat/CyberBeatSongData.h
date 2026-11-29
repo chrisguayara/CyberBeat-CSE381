@@ -42,6 +42,11 @@ struct FCyberBeatMusicEvent
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Music Event")
     int32 Lane = -1;
+
+    /** -1 = random, 0 = ground, 1 = flying. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Music Event")
+    int32 EnemyType = -1;
+
 };
 USTRUCT(BlueprintType)
 struct FCyberBeatSection

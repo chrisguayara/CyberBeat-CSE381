@@ -130,7 +130,11 @@ void ACyberBeatCharacter::BeginPlay()
 	CurrentLane = ((FMath::RoundToInt(CurrentAngle / 45.f) % 8) + 8) % 8;
 	if (Track) { Track->SetActiveLane(CurrentLane); }
 
-	StartCountdown();
+
+
+	if (GetWorld()->GetMapName().Contains(TEXT("Tutorial"))) { bSkipCountdown = true; }
+	if (!bSkipCountdown) { StartCountdown(); }
+
 }
 
 void ACyberBeatCharacter::Tick(float DeltaSeconds)
@@ -178,10 +182,18 @@ void ACyberBeatCharacter::Tick(float DeltaSeconds)
 		float X = 0.f;
 		float Y = 0.f;
 
-		if (bW) X += 1.f;
-		if (bS) X -= 1.f;
-		if (bD) Y += 1.f;
-		if (bA) Y -= 1.f;
+		if (Track && Track->IsFourLaneMode())
+		{
+			if (bNewW) X = 1.f; else if (bNewS) X = -1.f;
+			else if (bNewD) Y = 1.f; else if (bNewA) Y = -1.f;
+		}
+		else
+		{
+			if (bW) X += 1.f;
+			if (bS) X -= 1.f;
+			if (bD) Y += 1.f;
+			if (bA) Y -= 1.f;
+		}
 
 		if (X != 0.f || Y != 0.f)
 		{
@@ -223,7 +235,7 @@ void ACyberBeatCharacter::Tick(float DeltaSeconds)
 
 void ACyberBeatCharacter::TryAttack(bool bAirAttack)
 {
-	if (bGameEnded || bCountingDown) return;
+	if (bGameEnded || bCountingDown || !bAttackEnabled) return;
 
 	PlayAttackEffect();
 

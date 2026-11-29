@@ -32,6 +32,9 @@ protected:
     UPROPERTY(meta = (BindWidget))
     UButton* Level2Button;
 
+    UPROPERTY(meta = (BindWidget))
+    UButton* TutorialButton;
+
     // Button click functions
     UFUNCTION()
     void LoadLevel1();
@@ -39,11 +42,16 @@ protected:
     UFUNCTION()
     void LoadLevel2();
 
+    UFUNCTION()
+    void LoadTutorial();
+
     UPROPERTY(meta = (BindWidget))
     TObjectPtr<class UButton> BackButton;
 
     UFUNCTION()
     void HandleBack();
+
+ 
 
 
 };

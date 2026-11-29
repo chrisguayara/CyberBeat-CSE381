@@ -84,13 +84,13 @@ void ACyberBeatSpawner::Tick(float DeltaTime)
             continue;
         }
 
-        SpawnForEvent(Event.TimeSeconds, Event.Lane);
+        SpawnForEvent(Event.TimeSeconds, Event.Lane, Event.EnemyType);
     }
 
     UpdateEnemyGlow();
 }
 
-void ACyberBeatSpawner::SpawnForEvent(float EventTime, int32 EventLane)
+void ACyberBeatSpawner::SpawnForEvent(float EventTime, int32 EventLane, int32 EventEnemyType)
 {
     if (!EnemyClass) return;
 
@@ -112,9 +112,17 @@ void ACyberBeatSpawner::SpawnForEvent(float EventTime, int32 EventLane)
     TSubclassOf<ACyberBeatBasicEnemy> ClassToSpawn = EnemyClass;
     const float FlyProbability = FlyingEnemyClass ? FMath::Clamp(FlyingChance, 0.f, 1.f) : 0.f;
     const float SwitchProbability = SwitchingEnemyClass ? FMath::Clamp(SwitchingChance, 0.f, 1.f - FlyProbability) : 0.f;
-    const float Roll = SwitchStream.FRand();
+    const float Roll = SwitchStream.FRand();   // still drawn every time, so charts without EnemyType keep their old randomness
 
-    if (FlyingEnemyClass && Roll < FlyProbability)
+    if (EventEnemyType == 1 && FlyingEnemyClass)
+    {
+        ClassToSpawn = FlyingEnemyClass;
+    }
+    else if (EventEnemyType == 0)
+    {
+        ClassToSpawn = EnemyClass;
+    }
+    else if (FlyingEnemyClass && Roll < FlyProbability)
     {
         ClassToSpawn = FlyingEnemyClass;
     }
