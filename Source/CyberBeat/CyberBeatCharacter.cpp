@@ -242,6 +242,7 @@ void ACyberBeatCharacter::TryAttack(bool bAirAttack)
 		ACyberBeatBasicEnemy* Enemy = *It;
 		const float LaneDelta = FMath::Abs(FMath::FindDeltaAngleDegrees(TargetAngle, Enemy->GetLaneAngleDeg()));
 		if (LaneDelta > 22.5f) continue;
+		if (Enemy->RequiresAirAttack() != bAirAttack) continue;   // wrong attack type
 
 		const float Diff = FMath::Abs(Now - Enemy->GetArrivalSongTime());
 		if (Diff < BestDiff) { BestDiff = Diff; Best = Enemy; }
