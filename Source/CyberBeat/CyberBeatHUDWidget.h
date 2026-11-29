@@ -66,6 +66,19 @@ protected:
     void UpdateScoreDisplay(int32 NewScore, int32 NewCombo, int32 NewBestCombo );
 
 
+    /** Seconds the indicator stays fully visible. */
+    UPROPERTY(EditAnywhere, Category = "Timing", meta = (ClampMin = "0.0", Units = "s"))
+    float TimingHoldSeconds = 0.4f;
+
+    /** Seconds it takes to fade out after the hold. */
+    UPROPERTY(EditAnywhere, Category = "Timing", meta = (ClampMin = "0.05", Units = "s"))
+    float TimingFadeSeconds = 0.4f;
+
+    /** Max opacity 1 = solid */
+    UPROPERTY(EditAnywhere, Category = "Timing", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+    float TimingMaxOpacity = 0.6f;
+
+    float TimingElapsed = 999.f;   // start "already faded"
 
 
 

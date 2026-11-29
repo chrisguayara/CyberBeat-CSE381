@@ -13,6 +13,11 @@ class UInputMappingContext;
 class UInputAction;
 class UPathFollowingComponent;
 class UCyberBeatLevelSelectWidget;
+class UCyberBeatTitleWidget;
+class UCyberBeatSettingsWidget;
+class UCyberBeatSaveGame;
+class UUserWidget;
+class USoundMix;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
 
@@ -27,6 +32,7 @@ class ACyberBeatPlayerController : public APlayerController
 
 public:
 	ACyberBeatPlayerController();
+	void ApplyAudioSettings(const UCyberBeatSaveGame* Data);
 
 protected:
 
@@ -58,6 +64,21 @@ protected:
 	TObjectPtr<UCyberBeatPauseMenu> PauseMenu;
 
 	void TogglePause();
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI") TSubclassOf<UCyberBeatTitleWidget> TitleWidgetClass;
+	UPROPERTY(EditDefaultsOnly, Category = "UI") TSubclassOf<UCyberBeatSettingsWidget> SettingsWidgetClass;
+	UPROPERTY() TObjectPtr<UUserWidget> ActiveMenu;
+
+
+	UPROPERTY(EditDefaultsOnly, Category = "Audio")
+	TObjectPtr<USoundMix> SettingsMix;
+
+	void ShowMenu(UUserWidget* Widget);
+	UFUNCTION() void ShowTitle();
+	UFUNCTION() void ShowLevelSelect();
+	UFUNCTION() void ShowSettings();
+
+	
 
 
 

@@ -6,7 +6,7 @@
 #include "Blueprint/UserWidget.h"
 #include "CyberBeatPauseMenu.generated.h"
 
-
+class UCyberBeatSettingsWidget;
 class UButton;
 /**
  * 
@@ -34,4 +34,14 @@ protected:
     UFUNCTION() void OnResume();
     UFUNCTION() void OnRestart();
     UFUNCTION() void OnMenu();
+
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> SettingsButton;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Pause")
+    TSubclassOf<UCyberBeatSettingsWidget> SettingsWidgetClass;
+
+    UPROPERTY() TObjectPtr<UCyberBeatSettingsWidget> SettingsWidget;
+
+    UFUNCTION() void OnSettings();
+    UFUNCTION() void CloseSettings();
 };

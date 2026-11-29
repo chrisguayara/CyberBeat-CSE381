@@ -6,6 +6,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "CyberBeatMusicManager.h"
 #include "EngineUtils.h"
+#include "CyberBeatSettingsWidget.h"
 
 void UCyberBeatPauseMenu::NativeConstruct()
 {
@@ -13,6 +14,7 @@ void UCyberBeatPauseMenu::NativeConstruct()
     ResumeButton->OnClicked.AddDynamic(this, &UCyberBeatPauseMenu::OnResume);
     RestartButton->OnClicked.AddDynamic(this, &UCyberBeatPauseMenu::OnRestart);
     MenuButton->OnClicked.AddDynamic(this, &UCyberBeatPauseMenu::OnMenu);
+    SettingsButton->OnClicked.AddDynamic(this, &UCyberBeatPauseMenu::OnSettings);
 }
 
 
@@ -32,6 +34,13 @@ void UCyberBeatPauseMenu::OnResume() { Resume(); }
 
 void UCyberBeatPauseMenu::Resume()
 {
+
+    if (SettingsWidget)
+    {
+        SettingsWidget->RemoveFromParent();
+        SettingsWidget = nullptr;
+    }
+
     APlayerController* PC = GetOwningPlayer();
     UGameplayStatics::SetGamePaused(this, false);
     for (TActorIterator<ACyberBeatMusicManager> It(GetWorld()); It; ++It) It->ResumeMusic();
@@ -44,3 +53,24 @@ void UCyberBeatPauseMenu::Resume()
 
     RemoveFromParent();
 }
+
+void UCyberBeatPauseMenu::OnSettings()
+{
+    if (!SettingsWidgetClass) return;
+
+    SettingsWidget = CreateWidget<UCyberBeatSettingsWidget>(GetOwningPlayer(), SettingsWidgetClass);
+    SettingsWidget->OnBack.AddDynamic(this, &UCyberBeatPauseMenu::CloseSettings);
+    SettingsWidget->AddToViewport(10);              
+    SetVisibility(ESlateVisibility::Collapsed);   
+}
+
+void UCyberBeatPauseMenu::CloseSettings()
+{
+    if (SettingsWidget)
+    {
+        SettingsWidget->RemoveFromParent();
+        SettingsWidget = nullptr;
+    }
+    SetVisibility(ESlateVisibility::Visible);
+}
+

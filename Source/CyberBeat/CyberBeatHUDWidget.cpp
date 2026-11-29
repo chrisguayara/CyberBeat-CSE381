@@ -93,6 +93,8 @@ void UCyberBeatHUDWidget::ShowTiming(EBeatTimingResult Result)
         }
 	}
 
+    TimingElapsed = 0.f;
+
 
     AActor* FoundActor = UGameplayStatics::GetActorOfClass(
         GetWorld(), ACyberBeatMusicManager::StaticClass());
@@ -111,6 +113,14 @@ void UCyberBeatHUDWidget::ShowTiming(EBeatTimingResult Result)
 void UCyberBeatHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
     Super::NativeTick(MyGeometry, InDeltaTime);
+
+    if (TimingFeedbackText)
+    {
+        TimingElapsed += InDeltaTime;
+        const float FadeAlpha = 1.f - FMath::Clamp(
+            (TimingElapsed - TimingHoldSeconds) / TimingFadeSeconds, 0.f, 1.f);
+        TimingFeedbackText->SetRenderOpacity(TimingMaxOpacity * FadeAlpha);
+    }
 
     if (MusicManager && SongProgressBar)
     {
@@ -171,4 +181,6 @@ void UCyberBeatHUDWidget::HandleCoreHealthChanged(int32 Health, int32 MaxHealth)
         CoreHealthBar->SetPercent( FMath::Clamp(HealthPercent, 0.0f, 1.0f) );
     }
 }
+
+
 

@@ -18,6 +18,11 @@
 #include "CyberBeatMusicManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "EngineUtils.h"
+#include "CyberBeatTitleWidget.h"
+#include "CyberBeatSettingsWidget.h"
+#include "CyberBeatSaveGame.h"
+#include "Sound/SoundMix.h"
+#include "Sound/SoundClass.h"
 
 ACyberBeatPlayerController::ACyberBeatPlayerController()
 {
@@ -31,43 +36,27 @@ ACyberBeatPlayerController::ACyberBeatPlayerController()
 void ACyberBeatPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
+	if (const UCyberBeatSaveGame* Saved = Cast<UCyberBeatSaveGame>(
+		UGameplayStatics::LoadGameFromSlot(UCyberBeatSaveGame::SlotName, 0)))
+	{
+		ApplyAudioSettings(Saved);
+	}
 
-	// Check if this is the main menu
 	if (GetWorld()->GetMapName().Contains(TEXT("MainMenu")))
 	{
-		// Show level selection menu
-		if ( LevelSelectWidgetClass)
-		{
-			LevelSelectWidget = CreateWidget<UCyberBeatLevelSelectWidget>(
-				this,
-				LevelSelectWidgetClass
-			);
-
-			if (LevelSelectWidget)
-			{
-				LevelSelectWidget->AddToViewport();
-
-				bShowMouseCursor = true;
-
-				FInputModeUIOnly InputMode;
-				InputMode.SetWidgetToFocus(LevelSelectWidget->TakeWidget());
-
-				SetInputMode(InputMode);
-			}
-		}
+		ShowTitle();
 	}
 	else
 	{
-		// Restore mouse controls
 		bShowMouseCursor = false;
 
 		FInputModeGameAndUI InputMode;
 		InputMode.SetHideCursorDuringCapture(false);
 		InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 		SetInputMode(InputMode);
+	
 	}
 
-	
 }
 
 void ACyberBeatPlayerController::SetupInputComponent()
@@ -144,3 +133,54 @@ void ACyberBeatPlayerController::TogglePause()
 	bShowMouseCursor = true;
 }
 
+void ACyberBeatPlayerController::ShowMenu(UUserWidget* Widget)
+{
+	if (ActiveMenu) ActiveMenu->RemoveFromParent();
+	ActiveMenu = Widget;
+	if (!Widget) return;
+
+	Widget->AddToViewport();
+	bShowMouseCursor = true;
+	FInputModeUIOnly Mode;
+	Mode.SetWidgetToFocus(Widget->TakeWidget());
+	SetInputMode(Mode);
+}
+
+void ACyberBeatPlayerController::ShowTitle()
+{
+	if (!TitleWidgetClass) return;
+	UCyberBeatTitleWidget* W = CreateWidget<UCyberBeatTitleWidget>(this, TitleWidgetClass);
+	W->OnPlay.AddDynamic(this, &ACyberBeatPlayerController::ShowLevelSelect);
+	W->OnSettings.AddDynamic(this, &ACyberBeatPlayerController::ShowSettings);
+	ShowMenu(W);
+}
+
+void ACyberBeatPlayerController::ShowLevelSelect()
+{
+	if (!LevelSelectWidgetClass) return;
+	LevelSelectWidget = CreateWidget<UCyberBeatLevelSelectWidget>(this, LevelSelectWidgetClass);
+	LevelSelectWidget->OnBack.AddDynamic(this, &ACyberBeatPlayerController::ShowTitle);
+	ShowMenu(LevelSelectWidget);
+}
+
+void ACyberBeatPlayerController::ShowSettings()
+{
+	if (!SettingsWidgetClass) return;
+	UCyberBeatSettingsWidget* W = CreateWidget<UCyberBeatSettingsWidget>(this, SettingsWidgetClass);
+	W->OnBack.AddDynamic(this, &ACyberBeatPlayerController::ShowTitle);
+	ShowMenu(W);
+}
+
+void ACyberBeatPlayerController::ApplyAudioSettings(const UCyberBeatSaveGame* Data)
+{
+	if (!Data || !SettingsMix) return;
+
+
+	USoundClass* Master = LoadObject<USoundClass>(nullptr, TEXT("/Engine/EngineSounds/Master.Master"));
+	if (!Master) return;
+
+	UGameplayStatics::PushSoundMixModifier(this, SettingsMix);
+	UGameplayStatics::SetSoundMixClassOverride(
+		this, SettingsMix, Master,
+		FMath::Clamp(Data->MasterVolume, 0.f, 1.f),1.f, 0.f, true);  
+}

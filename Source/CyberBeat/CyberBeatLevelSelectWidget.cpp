@@ -8,6 +8,9 @@
 void UCyberBeatLevelSelectWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
+
+	BackButton->OnClicked.AddDynamic(this, &UCyberBeatLevelSelectWidget::HandleBack);
+
 	// Bind button click events
 	if (Level1Button)
 	{
@@ -30,3 +33,9 @@ void UCyberBeatLevelSelectWidget::LoadLevel2()
 
 	UGameplayStatics::OpenLevel(this, FName("Lvl_TopDown2"));
 }
+
+void UCyberBeatLevelSelectWidget::HandleBack()
+{
+	OnBack.Broadcast();
+}
+

@@ -11,11 +11,15 @@
  */
 
 class UButton;
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnLevelSelectBack);
 UCLASS()
 class CYBERBEAT_API UCyberBeatLevelSelectWidget : public UUserWidget
 {
 	GENERATED_BODY()
 	
+public: 
+    UPROPERTY(BlueprintAssignable)
+    FOnLevelSelectBack OnBack;
 
 protected:
 
@@ -35,7 +39,11 @@ protected:
     UFUNCTION()
     void LoadLevel2();
 
+    UPROPERTY(meta = (BindWidget))
+    TObjectPtr<class UButton> BackButton;
 
+    UFUNCTION()
+    void HandleBack();
 
 
 };
