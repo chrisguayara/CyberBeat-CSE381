@@ -55,7 +55,7 @@ void UCyberBeatSongData::ParseMusicEvents()
         {
             const int32 Bar = Beat / PerBar + 1;
 
-            // The section this beat falls in: the last one that has started
+          
             const FCyberBeatSection* Section = nullptr;
             for (const FCyberBeatSection& S : Sections)
             {
@@ -66,7 +66,8 @@ void UCyberBeatSongData::ParseMusicEvents()
             int32 BeatsIntoSection = Beat;
             if (Sections.Num() > 0)
             {
-                if (!Section) continue;       // before the first section
+                if (!Section) continue;    
+
                 Stride = Section->EnemyEveryNBeats;
                 BeatsIntoSection = Beat - (Section->StartBar - 1) * PerBar;
             }
@@ -84,3 +85,19 @@ void UCyberBeatSongData::ParseMusicEvents()
                 return A.TimeSeconds < B.TimeSeconds;
             });
 }
+
+float UCyberBeatSongData::GetLengthSeconds() const
+{
+    if (!MusicTrack) return 0.f;
+
+    const float Duration = MusicTrack->GetDuration();
+    return (Duration > 0.f && Duration < 36000.f) ? Duration : 0.f;
+}
+
+FText UCyberBeatSongData::GetDisplayTitle() const
+{
+    if (!SongTitle.IsEmpty()) return SongTitle;
+    if (MusicTrack)           return FText::FromString(MusicTrack->GetName());
+    return FText::FromName(GetFName());
+}
+

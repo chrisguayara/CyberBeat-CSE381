@@ -76,6 +76,10 @@ class CYBERBEAT_API UCyberBeatSongData : public UDataAsset
 	GENERATED_BODY()
 	
 public:
+
+ 
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Song")
+     FText SongTitle;
     
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Song")
     TObjectPtr<USoundBase> MusicTrack;
@@ -114,4 +118,12 @@ public:
 
 
     void ParseMusicEvents();
+
+
+    UFUNCTION(BlueprintPure, Category = "Song")
+    float GetLengthSeconds() const;
+
+        
+    UFUNCTION(BlueprintPure, Category = "Song")
+    FText GetDisplayTitle() const;
 };

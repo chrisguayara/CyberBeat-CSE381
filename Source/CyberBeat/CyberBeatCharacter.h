@@ -38,7 +38,13 @@ protected:
 	UFUNCTION()
 	void HandleCoreDestroyed();
 
-	void ShowEndScreen(TSubclassOf<UUserWidget> WidgetClass);
+	void ShowEndScreen(TSubclassOf<UUserWidget> WidgetClass, bool bNewHighScore = false, bool bFullCombo = false);
+
+	
+	UPROPERTY(EditDefaultsOnly, Category = "Score")
+	bool bRecordScoreOnFail = true;
+	
+	void SaveRunResult(bool bSongCompleted, bool& bOutNewHighScore, bool& bOutFullCombo);
 
 	bool bGameEnded = false;
 

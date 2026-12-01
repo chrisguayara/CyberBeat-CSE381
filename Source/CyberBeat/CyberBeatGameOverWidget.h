@@ -21,10 +21,15 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Game Over")
     void SetFinalScore(int32 Score);
 
+    UFUNCTION(BlueprintCallable, Category = "Game Over")
+    void SetResultFlags(bool bNewHighScore, bool bFullCombo);
 protected:
 
     UPROPERTY(meta = (BindWidget))
     TObjectPtr<UTextBlock> FinalScoreText;
+
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UTextBlock> ResultBadgeText;
 
 };
 

@@ -11,6 +11,9 @@
  */
 
 class UButton;
+class UCyberBeatSongData;
+class UCyberBeatSaveGame;
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnLevelSelectBack);
 UCLASS()
 class CYBERBEAT_API UCyberBeatLevelSelectWidget : public UUserWidget
@@ -51,6 +54,28 @@ protected:
     UFUNCTION()
     void HandleBack();
 
+    // Map names, used to open the levels and to look up their saved high scores
+    static constexpr const TCHAR * Level1MapName = TEXT("Lvl_TopDown");
+    static constexpr const TCHAR * Level2MapName = TEXT("Lvl_TopDown2");
+    static constexpr const TCHAR * TutorialMapName = TEXT("Lvl_Tutorial");
+    
+       
+    UPROPERTY(EditDefaultsOnly, Category = "Level Info")
+    TObjectPtr<UCyberBeatSongData> Level1Song;
+    
+    UPROPERTY(EditDefaultsOnly, Category = "Level Info")
+    TObjectPtr<UCyberBeatSongData> Level2Song;
+    
+        
+    UPROPERTY(EditDefaultsOnly, Category = "Level Info")
+    TObjectPtr<UCyberBeatSongData> TutorialSong;
+  
+    void RefreshLevelInfo();
+  
+    void ApplyLevelInfo(UButton * Button, const UCyberBeatSongData * Song, FName LevelName, const UCyberBeatSaveGame * Save);
+
+    static FString FormatLength(float Seconds);
+    
  
 
 

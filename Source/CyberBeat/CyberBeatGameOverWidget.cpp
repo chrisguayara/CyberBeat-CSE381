@@ -14,3 +14,22 @@ void UCyberBeatGameOverWidget::SetFinalScore(int32 Score)
     }
 }
 
+void UCyberBeatGameOverWidget::SetResultFlags(bool bNewHighScore, bool bFullCombo)
+{
+    TArray<FString> Lines;
+    if (bFullCombo) { Lines.Add(TEXT("FULL COMBO!")); }
+    if (bNewHighScore) { Lines.Add(TEXT("NEW HIGH SCORE!")); }
+
+    const FString Message = FString::Join(Lines, TEXT("\n"));
+
+    if (ResultBadgeText)
+    {
+        ResultBadgeText->SetText(FText::FromString(Message));
+        ResultBadgeText->SetVisibility(Lines.Num() > 0 ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+    }
+    else if (FinalScoreText && Lines.Num() > 0)
+    {
+        FinalScoreText->SetText(FText::FromString(FinalScoreText->GetText().ToString() + TEXT("\n") + Message));
+    }
+}
+

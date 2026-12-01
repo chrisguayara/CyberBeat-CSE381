@@ -27,6 +27,7 @@
 #include "Sound/SoundBase.h"
 #include "Enemy/CyberBeatBeam.h"
 #include "CyberBeatCountdownWidget.h"
+#include "CyberBeatSaveGame.h"
 
 ACyberBeatCharacter::ACyberBeatCharacter()
 {
@@ -353,7 +354,11 @@ void ACyberBeatCharacter::HandleSongFinished()
 {
 	if (bGameEnded) return;
 	bGameEnded = true;
-	ShowEndScreen(SuccessWidgetClass);
+	bool bNewHighScore = false;
+	bool bFullCombo = false;
+	SaveRunResult(true, bNewHighScore, bFullCombo);
+	
+	ShowEndScreen(SuccessWidgetClass, bNewHighScore, bFullCombo);
 }
 
 void ACyberBeatCharacter::HandleCoreDestroyed()
@@ -365,10 +370,16 @@ void ACyberBeatCharacter::HandleCoreDestroyed()
 	{
 		MusicManager->StartFailSequence();
 	}
-	ShowEndScreen(GameOverWidgetClass);
+	bool bNewHighScore = false;
+	bool bFullCombo = false;
+
+	SaveRunResult(false, bNewHighScore, bFullCombo);
+	
+	ShowEndScreen(GameOverWidgetClass, bNewHighScore, bFullCombo);
+
 }
 
-void ACyberBeatCharacter::ShowEndScreen(TSubclassOf<UUserWidget> WidgetClass)
+void ACyberBeatCharacter::ShowEndScreen(TSubclassOf<UUserWidget> WidgetClass, bool bNewHighScore, bool bFullCombo)
 {
 	APlayerController* PC = Cast<APlayerController>(GetController());
 	if (!PC || !WidgetClass) return;
@@ -382,6 +393,7 @@ void ACyberBeatCharacter::ShowEndScreen(TSubclassOf<UUserWidget> WidgetClass)
 			{
 				GameOverScreen->SetFinalScore(ScoreState->TotalScore);
 			}
+			GameOverScreen->SetResultFlags(bNewHighScore, bFullCombo);
 		}
 
 		Screen->AddToViewport(100);
@@ -464,3 +476,34 @@ int32 ACyberBeatCharacter::LaneFromAxes(float X, float Y) const
     const float Deg = FMath::RadiansToDegrees(FMath::Atan2(Y, X)) + LaneYawOffset;
     return ((FMath::RoundToInt(Deg / 45.f) % 8) + 8) % 8;
 }
+
+void ACyberBeatCharacter::SaveRunResult(bool bSongCompleted, bool& bOutNewHighScore, bool& bOutFullCombo)
+{
+	bOutNewHighScore = false;
+	bOutFullCombo = false;
+	
+		const ACyberBeatPlayerState * ScoreState = GetPlayerState<ACyberBeatPlayerState>();
+	if (!ScoreState) return;
+	if (!bSongCompleted && !bRecordScoreOnFail) return;
+	
+			
+	
+		if (bSongCompleted)
+		{
+			const ACyberBeatCore * Core = Cast<ACyberBeatCore>(
+			UGameplayStatics::GetActorOfClass(GetWorld(), ACyberBeatCore::StaticClass()));
+			const bool bCoreUntouched = Core && Core->GetHealth() >= Core->GetMaxHealth();
+			const bool bLandedHits = (ScoreState->PerfectCount + ScoreState->GoodCount) > 0;
+		
+			bOutFullCombo = ScoreState->MissCount == 0 && bLandedHits && bCoreUntouched;
+		}
+	
+		if (UCyberBeatSaveGame* Save = UCyberBeatSaveGame::LoadOrCreate())
+		{
+			const FName LevelName(*UGameplayStatics::GetCurrentLevelName(this));
+			Save->RecordRun(LevelName, ScoreState->TotalScore, bOutFullCombo, bOutNewHighScore);
+		}
+}
+
+
+
