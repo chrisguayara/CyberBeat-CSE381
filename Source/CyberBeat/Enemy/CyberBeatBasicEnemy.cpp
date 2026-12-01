@@ -10,6 +10,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "EngineUtils.h"
 #include "Enemy/CyberBeatBeam.h"
+#include "CyberBeatTrack.h"
 
 ACyberBeatBasicEnemy::ACyberBeatBasicEnemy()
 {
@@ -259,12 +260,24 @@ void ACyberBeatBasicEnemy::StartLaneSwitch()
 {
     if (!bCanSwitchLanes || bHasSwitchedLanes) return;
 
-    bHasSwitchedLanes = true;
-    bIsSwitchingLanes = true;
+    const ACyberBeatTrack* Track = Cast<ACyberBeatTrack>(
+        UGameplayStatics::GetActorOfClass(GetWorld(), ACyberBeatTrack::StaticClass()));
 
+    // Try one side, then the other. Only hop onto an open lane.
+    const float First = FMath::RandBool() ? 1.f : -1.f;
+    float Chosen = 0.f;
+    for (const float Dir : { First, -First })
+    {
+        const int32 Lane = ((FMath::RoundToInt((LaneAngleDeg + Dir * 45.f) / 45.f) % 8) + 8) % 8;
+        if (!Track || !Track->IsLaneBlocked(Lane)) { Chosen = Dir; break; }
+    }
+
+    bHasSwitchedLanes = true;      
+    if (Chosen == 0.f) return;    
+
+    bIsSwitchingLanes = true;
     SwitchStartAngle = LaneAngleDeg;
-    const float Direction = FMath::RandBool() ? 1.f : -1.f;
-    SwitchTargetAngle = SwitchStartAngle + Direction * 45.f;
+    SwitchTargetAngle = SwitchStartAngle + Chosen * 45.f;
     SwitchElapsedTime = 0.f;
 }
 

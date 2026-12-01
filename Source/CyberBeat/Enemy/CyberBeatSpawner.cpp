@@ -5,6 +5,7 @@
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "EngineUtils.h"
+#include "CyberBeatLevelConfig.h"
 
 ACyberBeatSpawner::ACyberBeatSpawner()
 {
@@ -23,12 +24,20 @@ void ACyberBeatSpawner::BeginPlay()
         UE_LOG(LogTemp, Error, TEXT("CyberBeatSpawner: no music manager in the level, nothing will spawn"));
     }
 
-    const ACyberBeatTrack* Track = Cast<ACyberBeatTrack>(
-        UGameplayStatics::GetActorOfClass(GetWorld(), ACyberBeatTrack::StaticClass()));
-    if (Track)
+    TrackActor = Cast<ACyberBeatTrack>(
+    UGameplayStatics::GetActorOfClass(GetWorld(), ACyberBeatTrack::StaticClass()));
+    if (TrackActor)
     {
-        Center = Track->GetActorLocation();
-        HitRadius = Track->GetTrackRadius();
+        Center = TrackActor->GetActorLocation();
+        HitRadius = TrackActor->GetTrackRadius();
+
+        if (const UCyberBeatLevelConfig* Cfg = TrackActor->GetLevelConfig())
+        {
+            BeatStride = Cfg->BeatStride;
+            FlyingChance = TrackActor->IsAirAttackUnlocked() ? Cfg->FlyingChance : 0.f;
+            SwitchingChance = Cfg->SwitchingChance;
+            MaxPowerups = Cfg->MaxPowerups;
+        }
     }
     else
     {
@@ -108,6 +117,8 @@ void ACyberBeatSpawner::SpawnForEvent(float EventTime, int32 EventLane, int32 Ev
     {
         Lane = Stream.RandRange(0, ACyberBeatTrack::NumLanes - 1);
     }
+
+    if (TrackActor) { Lane = TrackActor->GetNearestOpenLane(Lane); }
 
     TSubclassOf<ACyberBeatBasicEnemy> ClassToSpawn = EnemyClass;
     const float FlyProbability = FlyingEnemyClass ? FMath::Clamp(FlyingChance, 0.f, 1.f) : 0.f;

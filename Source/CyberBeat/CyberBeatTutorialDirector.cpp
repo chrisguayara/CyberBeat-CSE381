@@ -113,7 +113,10 @@ void ACyberBeatTutorialDirector::Tick(float DeltaSeconds)
 		{
 			const FHint& H = Hints[HintIndex];
 			if (Prompt) Prompt->SetPrompt(H.Text);
-			if (H.bUnlockDiagonals) Track->SetFourLaneMode(false);
+			if (H.bUnlockDiagonals)
+			{
+				for (int32 L = 1; L < 8; L += 2) { Track->SetLaneBlocked(L, false); }  
+			}
 			++HintIndex;
 		}
 

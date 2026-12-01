@@ -107,4 +107,7 @@ protected:
     
     int32 SpawnCount = 0;
     int32 PowerupsSpawned = 0;
+
+    UPROPERTY()
+    TObjectPtr<ACyberBeatTrack> TrackActor;
 };

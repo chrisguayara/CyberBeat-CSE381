@@ -138,6 +138,13 @@ protected:
 
     void StartCountdown();
     void TickCountdown(float DeltaSeconds);
+
+	UPROPERTY(EditDefaultsOnly, Category = "Audio")
+    TObjectPtr<USoundBase> BlockedSound;
+
+    int32 LaneFromAxes(float X, float Y) const;
+
+	
 	
 private:
 

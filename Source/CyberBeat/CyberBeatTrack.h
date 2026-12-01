@@ -6,11 +6,12 @@
 #include "CyberBeatSongData.h"
 #include "CyberBeatTrack.generated.h"
 
-class UStaticMesh;
+
 class UStaticMeshComponent;
 class UMaterialInterface;
 class UMaterialInstanceDynamic;
 class UMaterialParameterCollection;
+class UCyberBeatLevelConfig;
 
 UCLASS()
 class ACyberBeatTrack : public AActor
@@ -33,28 +34,59 @@ public:
     void PulseLane(int32 Lane, EBeatTimingResult Result);
     FVector GetLaneHitLocation(int32 Lane) const;
 
+    /** Base tint of a lane. Glow 0 = no tint, around 1 = clearly lit. */
+    void SetLaneColor(int32 Lane, const FLinearColor& Color, float Glow = 0.f);
+    void SetLaneBlocked(int32 Lane, bool bBlocked);
+    bool IsLaneBlocked(int32 Lane) const { return LaneBlocked.IsValidIndex(Lane) && LaneBlocked[Lane]; }
+
     void SetFourLaneMode(bool bEnable);
-    bool IsFourLaneMode() const { return bFourLaneMode; }
+
+    const UCyberBeatLevelConfig* GetLevelConfig() const;
+    bool IsAirAttackUnlocked() const;
+
+    /** Closest unblocked lane to this one (ties go to the higher index). Returns Lane if everything is blocked. */
+    int32 GetNearestOpenLane(int32 Lane) const;
 
 protected:
     UPROPERTY(VisibleAnywhere, Category = "Components")
     TObjectPtr<USceneComponent> Root;
 
+    /** One flat plane carrying the procedural grid material. */
     UPROPERTY(VisibleAnywhere, Category = "Components")
-    TArray<TObjectPtr<UStaticMeshComponent>> Slices;
+    TObjectPtr<UStaticMeshComponent> GridDisc;
 
     UPROPERTY(VisibleAnywhere, Category = "Components")
     TArray<TObjectPtr<UStaticMeshComponent>> HitMarkers;
 
-    UPROPERTY(EditAnywhere, Category = "Slice")
-    TObjectPtr<UStaticMesh> SliceMesh;
+    // ---- Grid ----
+    /** M_CyberGrid. */
+    UPROPERTY(EditAnywhere, Category = "Grid")
+    TObjectPtr<UMaterialInterface> GridMaterial;
 
-    UPROPERTY(EditAnywhere, Category = "Slice")
-    float SliceCenterYawDeg = 0.f;
+    /** Plane size = TrackRadius * 2 * this. The extra area holds the fade-out zone. */
+    UPROPERTY(EditAnywhere, Category = "Grid", meta = (ClampMin = "1.0"))
+    float GridPadding = 1.3f;
 
-    UPROPERTY(EditAnywhere, Category = "Slice", meta = (ClampMin = "0.01"))
-    float SliceScale = 1.f;
+    /** Local Z of the plane. Slightly negative keeps it under the hit markers (no z-fighting). */
+    UPROPERTY(EditAnywhere, Category = "Grid", meta = (Units = "cm"))
+    float GridZOffset = -1.f;
 
+    /** Temporary alignment test: paints this lane magenta (-1 = off). Visible in the editor viewport. */
+    UPROPERTY(EditAnywhere, Category = "Grid", meta = (ClampMin = "-1", ClampMax = "7"))
+    int32 DebugLane = -1;
+
+    UPROPERTY(EditAnywhere, Category = "Level")
+    TObjectPtr<UCyberBeatLevelConfig> LevelConfig;
+
+    /** Hatch color of blocked lanes. */
+    UPROPERTY(EditAnywhere, Category = "Level")
+    FLinearColor BlockedColor = FLinearColor(0.6f, 0.05f, 0.05f);
+
+    /** Needs vectors TrackCenter and Lane0..Lane7. */
+    UPROPERTY(EditAnywhere, Category = "Grid")
+    TObjectPtr<UMaterialParameterCollection> LaneMPC;
+
+    // ---- Track ----
     UPROPERTY(EditAnywhere, Category = "Track", meta = (ClampMin = "100.0", Units = "cm"))
     float TrackRadius = 500.f;
 
@@ -67,30 +99,11 @@ protected:
     UPROPERTY(EditAnywhere, Category = "Track", meta = (ClampMin = "1.0", Units = "cm"))
     float MarkerWidth = 120.f;
 
-
-    UPROPERTY(EditAnywhere, Category = "Track")
-    bool bFourLaneMode = false;
-
-    bool IsLaneEnabled(int32 Lane) const { return !bFourLaneMode || (Lane % 2 == 0); }
-
-    UPROPERTY(EditAnywhere, Category = "Disabled Lanes")
-    TObjectPtr<UMaterialInterface> DisabledSliceMaterial;
-
-    UPROPERTY(EditAnywhere, Category = "Disabled Lanes")
-    FLinearColor DisabledMarkerColor = FLinearColor(0.15f, 0.15f, 0.15f);
-
-    UPROPERTY(EditAnywhere, Category = "Disabled Lanes", meta = (ClampMin = "0.0"))
-    float DisabledMarkerIntensity = 0.3f;
-
-
-    /** Optional. Leave empty to keep the materials already on your slice mesh. */
-    UPROPERTY(EditAnywhere, Category = "Look")
-    TObjectPtr<UMaterialInterface> SliceMaterial;
-
     /** Instance of M_Glow (GlowColor + Intensity parameters). */
     UPROPERTY(EditAnywhere, Category = "Look")
     TObjectPtr<UMaterialInterface> MarkerMaterial;
 
+    // ---- Glow ----
     UPROPERTY(EditAnywhere, Category = "Glow") FLinearColor MarkerColor  = FLinearColor(0.f, 0.8f, 1.f);
     UPROPERTY(EditAnywhere, Category = "Glow") FLinearColor PerfectColor = FLinearColor(1.f, 0.85f, 0.2f);
     UPROPERTY(EditAnywhere, Category = "Glow") FLinearColor GoodColor    = FLinearColor(0.3f, 0.6f, 1.f);
@@ -102,29 +115,38 @@ protected:
     UPROPERTY(EditAnywhere, Category = "Glow") float ActiveFadeSpeed       = 25.f;
     UPROPERTY(EditAnywhere, Category = "Glow") float PulseDecay            = 4.f;
 
+    /** Color of the lane the player stands in. */
     UPROPERTY(EditAnywhere, Category = "Glow")
     FLinearColor OverlayColor = FLinearColor(0.f, 1.f, 0.25f);
 
-    /** How strong the glow is on the lane the player is in. Keep it low for a faint look. */
-    UPROPERTY(EditAnywhere, Category = "Glow", meta = (ClampMin = "0.0", ClampMax = "1.0"))
-    float OverlayOpacity = 0.35f;
+    /** Glow value (the MPC alpha) for the active lane. The floor tint is about 0.15 x this, the lines about 3 x this. */
+    UPROPERTY(EditAnywhere, Category = "Glow", meta = (ClampMin = "0.0", ClampMax = "5.0"))
+    float OverlayOpacity = 1.f;
 
-    /** Glow strength at the peak of a hit pulse. */
-    UPROPERTY(EditAnywhere, Category = "Glow", meta = (ClampMin = "0.0", ClampMax = "1.0"))
-    float PulseOpacity = 0.85f;
-
-    UPROPERTY(EditAnywhere, Category = "Glow")
-    TObjectPtr<UMaterialParameterCollection> LaneMPC;
+    /** Glow value at the peak of a hit pulse. */
+    UPROPERTY(EditAnywhere, Category = "Glow", meta = (ClampMin = "0.0", ClampMax = "5.0"))
+    float PulseOpacity = 2.5f;
 
 private:
+    void InitLaneState(bool bForce);
+    void PushTrackCenter();
+    void PushLaneToMPC(int32 Lane);
+
     UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> MarkerMIDs;
 
     TArray<float> ActiveAlpha;
     TArray<float> PulseAlpha;
     TArray<FLinearColor> PulseColor;
+
+    TArray<FLinearColor> LaneBaseColor;
+    TArray<float> LaneGlow;
+    TArray<bool> LaneBlocked;
+    TArray<FLinearColor> LastPushed;   // cache so unchanged lanes cost nothing
+    TArray<FName> LaneNames;
+
+    FVector LastCenter = FVector(FLT_MAX);
+    float LastRadius = -1.f;
     int32 ActiveLane = -1;
 
-    void ApplyLaneState();
-    UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInterface>> OriginalSliceMaterials;
+    void ApplyLevelConfig();
 };
-

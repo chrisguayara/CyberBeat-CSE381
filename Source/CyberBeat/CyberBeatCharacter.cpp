@@ -130,6 +130,13 @@ void ACyberBeatCharacter::BeginPlay()
 	CurrentLane = ((FMath::RoundToInt(CurrentAngle / 45.f) % 8) + 8) % 8;
 	if (Track) { Track->SetActiveLane(CurrentLane); }
 
+	if (Track && Track->IsLaneBlocked(CurrentLane))
+	{
+		CurrentLane = Track->GetNearestOpenLane(CurrentLane);
+		CurrentAngle = TargetAngle = CurrentLane * 45.f;
+		Track->SetActiveLane(CurrentLane);
+	}
+
 
 
 	if (GetWorld()->GetMapName().Contains(TEXT("Tutorial"))) { bSkipCountdown = true; }
@@ -177,28 +184,40 @@ void ACyberBeatCharacter::Tick(float DeltaSeconds)
 	bSWasDown = bS;
 	bDWasDown = bD;
 
-	if (bNewW || bNewA || bNewS || bNewD)
+		if (bNewW || bNewA || bNewS || bNewD)
 	{
-		float X = 0.f;
-		float Y = 0.f;
+		float HX = 0.f, HY = 0.f;
+		if (bW) HX += 1.f;
+		if (bS) HX -= 1.f;
+		if (bD) HY += 1.f;
+		if (bA) HY -= 1.f;
 
-		if (Track && Track->IsFourLaneMode())
-		{
-			if (bNewW) X = 1.f; else if (bNewS) X = -1.f;
-			else if (bNewD) Y = 1.f; else if (bNewA) Y = -1.f;
-		}
-		else
-		{
-			if (bW) X += 1.f;
-			if (bS) X -= 1.f;
-			if (bD) Y += 1.f;
-			if (bA) Y -= 1.f;
-		}
+		float NX = 0.f, NY = 0.f;
+		if (bNewW) NX += 1.f;
+		if (bNewS) NX -= 1.f;
+		if (bNewD) NY += 1.f;
+		if (bNewA) NY -= 1.f;
 
-		if (X != 0.f || Y != 0.f)
+		auto TryGo = [&](float X, float Y) -> bool
 		{
+			if (X == 0.f && Y == 0.f) return false;
+			if (Track && Track->IsLaneBlocked(LaneFromAxes(X, Y))) return false;
 			TargetAngle = FMath::RadiansToDegrees(FMath::Atan2(Y, X)) + LaneYawOffset;
+			return true;
+		};
+
+		// If the diagonal is blocked, fall back to the key just pressed (W held, then D, goes to D).
+		if (!TryGo(HX, HY) && !TryGo(NX, NY) && (HX != 0.f || HY != 0.f))
+		{
+			if (Track) { Track->PulseLane(LaneFromAxes(HX, HY), EBeatTimingResult::Miss); }   // red flash
+			if (BlockedSound) { UGameplayStatics::PlaySound2D(this, BlockedSound); }
 		}
+	}
+
+	// If the lane under you gets blocked mid-song (boss), slide to the nearest open one.
+	if (Track && Track->IsLaneBlocked(CurrentLane))
+	{
+		TargetAngle = Track->GetNearestOpenLane(CurrentLane) * 45.f;
 	}
 	CurrentAngle = TargetAngle;   
 
@@ -234,7 +253,11 @@ void ACyberBeatCharacter::Tick(float DeltaSeconds)
 }
 
 void ACyberBeatCharacter::TryAttack(bool bAirAttack)
+
+
 {
+
+	if (bAirAttack && Track && !Track->IsAirAttackUnlocked()) return;
 	if (bGameEnded || bCountingDown || !bAttackEnabled) return;
 
 	PlayAttackEffect();
@@ -434,4 +457,10 @@ void ACyberBeatCharacter::TickCountdown(float DeltaSeconds)
         if (CountdownWidget) { CountdownWidget->ShowGo(); }   // removes itself after a moment
         if (MusicManager) { MusicManager->StartSong(); }
     }
+}
+
+int32 ACyberBeatCharacter::LaneFromAxes(float X, float Y) const
+{
+    const float Deg = FMath::RadiansToDegrees(FMath::Atan2(Y, X)) + LaneYawOffset;
+    return ((FMath::RoundToInt(Deg / 45.f) % 8) + 8) % 8;
 }
