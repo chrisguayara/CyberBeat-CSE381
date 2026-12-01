@@ -23,6 +23,9 @@ public:
 
     UFUNCTION(BlueprintCallable, Category = "Game Over")
     void SetResultFlags(bool bNewHighScore, bool bFullCombo);
+
+    UFUNCTION(BlueprintCallable, Category = "Game Over")
+    void SetHitStatistics(int32 Perfect, int32 Good, int32 Misses);
 protected:
 
     UPROPERTY(meta = (BindWidget))
@@ -30,6 +33,15 @@ protected:
 
     UPROPERTY(meta = (BindWidgetOptional))
     TObjectPtr<UTextBlock> ResultBadgeText;
+
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UTextBlock> PerfectCountText;
+
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UTextBlock> GoodCountText;
+
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UTextBlock> MissCountText;
 
 };
 

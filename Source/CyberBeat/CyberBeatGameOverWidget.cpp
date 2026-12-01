@@ -27,9 +27,23 @@ void UCyberBeatGameOverWidget::SetResultFlags(bool bNewHighScore, bool bFullComb
         ResultBadgeText->SetText(FText::FromString(Message));
         ResultBadgeText->SetVisibility(Lines.Num() > 0 ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
     }
-    else if (FinalScoreText && Lines.Num() > 0)
-    {
-        FinalScoreText->SetText(FText::FromString(FinalScoreText->GetText().ToString() + TEXT("\n") + Message));
-    }
+    
 }
 
+void UCyberBeatGameOverWidget::SetHitStatistics(int32 Perfect,int32 Good,int32 Misses)
+{
+    if (PerfectCountText)
+    {
+        PerfectCountText->SetText(FText::FromString(FString::Printf(TEXT("PERFECT: %d"), Perfect)));
+    }
+
+    if (GoodCountText)
+    {
+        GoodCountText->SetText(FText::FromString(FString::Printf(TEXT("GOOD: %d"), Good)));
+    }
+
+    if (MissCountText)
+    {
+        MissCountText->SetText(FText::FromString(FString::Printf(TEXT("MISSES: %d"), Misses)));
+    }
+}

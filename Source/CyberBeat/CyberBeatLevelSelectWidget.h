@@ -13,6 +13,7 @@
 class UButton;
 class UCyberBeatSongData;
 class UCyberBeatSaveGame;
+class UTextBlock;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnLevelSelectBack);
 UCLASS()
@@ -75,6 +76,10 @@ protected:
     void ApplyLevelInfo(UButton * Button, const UCyberBeatSongData * Song, FName LevelName, const UCyberBeatSaveGame * Save);
 
     static FString FormatLength(float Seconds);
+
+    // Custom  tooltip
+    UPROPERTY(EditDefaultsOnly, Category = "Level Info")
+    TSubclassOf<UUserWidget> TooltipWidgetClass;
     
  
 

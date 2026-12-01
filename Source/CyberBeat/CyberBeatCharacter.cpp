@@ -392,6 +392,9 @@ void ACyberBeatCharacter::ShowEndScreen(TSubclassOf<UUserWidget> WidgetClass, bo
 			if (ACyberBeatPlayerState* ScoreState =GetPlayerState<ACyberBeatPlayerState>())
 			{
 				GameOverScreen->SetFinalScore(ScoreState->TotalScore);
+
+				// Hit statistics
+				GameOverScreen->SetHitStatistics(ScoreState->PerfectCount,ScoreState->GoodCount,ScoreState->MissCount);
 			}
 			GameOverScreen->SetResultFlags(bNewHighScore, bFullCombo);
 		}

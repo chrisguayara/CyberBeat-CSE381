@@ -6,6 +6,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "CyberBeatSaveGame.h"
 #include "CyberBeatSongData.h"
+#include "Components/TextBlock.h"
 
 void UCyberBeatLevelSelectWidget::NativeConstruct()
 {
@@ -70,7 +71,7 @@ void UCyberBeatLevelSelectWidget::RefreshLevelInfo()
 
 void UCyberBeatLevelSelectWidget::ApplyLevelInfo(UButton* Button, const UCyberBeatSongData* Song, FName LevelName, const UCyberBeatSaveGame* Save)
 {
-	if (!Button) return;
+	if (!Button || !TooltipWidgetClass) return;
 
 	TArray<FString> Lines;
 
@@ -99,6 +100,26 @@ void UCyberBeatLevelSelectWidget::ApplyLevelInfo(UButton* Button, const UCyberBe
 		Lines.Add(TEXT("High Score: --"));
 	}
 
-	Button->SetToolTipText(FText::FromString(FString::Join(Lines, TEXT("\n"))));
+	
+	UUserWidget* Tooltip = CreateWidget<UUserWidget>(
+		GetOwningPlayer(),
+		TooltipWidgetClass
+	);
+
+	if (!Tooltip) return;
+
+	
+	UTextBlock* TooltipText = Cast<UTextBlock>(
+		Tooltip->GetWidgetFromName(TEXT("LevelTooltipText"))
+	);
+
+	if (TooltipText)
+	{
+		TooltipText->SetText(
+			FText::FromString(FString::Join(Lines, TEXT("\n")))
+		);
+
+		Button->SetToolTip(Tooltip);
+	}
 }
 
