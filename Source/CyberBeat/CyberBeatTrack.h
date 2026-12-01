@@ -47,6 +47,8 @@ public:
     /** Closest unblocked lane to this one (ties go to the higher index). Returns Lane if everything is blocked. */
     int32 GetNearestOpenLane(int32 Lane) const;
 
+    float GetGridRadius() const { return GridRadius > 0.f ? GridRadius : TrackRadius; }
+
 protected:
     UPROPERTY(VisibleAnywhere, Category = "Components")
     TObjectPtr<USceneComponent> Root;
@@ -74,6 +76,9 @@ protected:
     /** Temporary alignment test: paints this lane magenta (-1 = off). Visible in the editor viewport. */
     UPROPERTY(EditAnywhere, Category = "Grid", meta = (ClampMin = "-1", ClampMax = "7"))
     int32 DebugLane = -1;
+
+    UPROPERTY(EditAnywhere, Category = "Grid", meta = (ClampMin = "0.0", Units = "cm"))
+    float GridRadius = 0.f;
 
     UPROPERTY(EditAnywhere, Category = "Level")
     TObjectPtr<UCyberBeatLevelConfig> LevelConfig;

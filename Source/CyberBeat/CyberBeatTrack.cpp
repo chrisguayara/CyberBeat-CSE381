@@ -65,7 +65,7 @@ void ACyberBeatTrack::OnConstruction(const FTransform& Transform)
 {
     Super::OnConstruction(Transform);
 
-    const float Diameter = TrackRadius * 2.f * GridPadding;
+    const float Diameter = GetGridRadius() * 2.f * GridPadding;
     GridDisc->SetRelativeLocation(FVector(0.f, 0.f, GridZOffset));
     GridDisc->SetRelativeRotation(FRotator::ZeroRotator);
     GridDisc->SetRelativeScale3D(FVector(Diameter / 100.f, Diameter / 100.f, 1.f));   // the plane is 100 x 100 cm
@@ -124,7 +124,7 @@ void ACyberBeatTrack::Tick(float DeltaSeconds)
 
     if (ActiveAlpha.Num() != NumLanes) return;
 
-    if (!GetActorLocation().Equals(LastCenter, 0.01) || !FMath::IsNearlyEqual(LastRadius, TrackRadius))
+    if (!FMath::IsNearlyEqual(LastRadius, TrackRadius))
     {
         PushTrackCenter();
     }
@@ -152,12 +152,12 @@ void ACyberBeatTrack::PushTrackCenter()
     if (!LaneMPC) return;
 
     const FVector C = GetActorLocation();
-    // W carries TrackRadius so the shader knows where to fade out.
+    // W carries the grid radius so the shader knows where to fade out.
     UKismetMaterialLibrary::SetVectorParameterValue(this, LaneMPC, TEXT("TrackCenter"),
-        FLinearColor(static_cast<float>(C.X), static_cast<float>(C.Y), static_cast<float>(C.Z), TrackRadius));
+        FLinearColor(static_cast<float>(C.X), static_cast<float>(C.Y), static_cast<float>(C.Z), GetGridRadius()));
 
     LastCenter = C;
-    LastRadius = TrackRadius;
+    LastRadius = GetGridRadius();
 }
 
 void ACyberBeatTrack::PushLaneToMPC(int32 Lane)
