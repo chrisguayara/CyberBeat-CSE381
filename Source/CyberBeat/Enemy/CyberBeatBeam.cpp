@@ -33,6 +33,8 @@ void ACyberBeatBeam::Init(const FVector& Center, float AngleDeg, float Length, f
     {
         MID->SetVectorParameterValue(TEXT("GlowColor"), InColor);
         MID->SetScalarParameterValue(TEXT("Intensity"), PeakIntensity);
+        MID->SetScalarParameterValue(TEXT("BeamLength"), Length);
+        MID->SetScalarParameterValue(TEXT("BeamWidth"), Width);
     }
 }
 

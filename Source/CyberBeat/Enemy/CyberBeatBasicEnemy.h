@@ -10,6 +10,7 @@ class ACyberBeatMusicManager;
 class UMaterialInterface; 
 class UMaterialInstanceDynamic; 
 class USoundBase;
+class UNiagaraSystem;
 
 
 /**
@@ -56,6 +57,20 @@ public:
 
     void MakePowerup();
     bool IsPowerup() const { return bIsPowerup; }
+
+    virtual float GetRingExtraDrop() const { return 0.f; }
+
+    void PlayDeathEffect();
+
+    UPROPERTY(EditDefaultsOnly, Category = "Look") FLinearColor CardinalRingColor = FLinearColor(0.1f, 0.9f, 1.f);
+    UPROPERTY(EditDefaultsOnly, Category = "Look") FLinearColor DiagonalRingColor = FLinearColor(1.f, 0.15f, 0.9f);
+
+    UPROPERTY(EditDefaultsOnly, Category = "Death") TObjectPtr<UMaterialInterface> BurstMaterial;   // MI_Burst
+    UPROPERTY(EditDefaultsOnly, Category = "Death") TObjectPtr<UNiagaraSystem> DeathEffect;         // optional
+    UPROPERTY(EditDefaultsOnly, Category = "Death", meta = (Units = "cm")) float DeathBurstSize = 400.f;
+
+    int32 LastRingLane = -1;
+    bool bWasCharged = false;
 
    
  

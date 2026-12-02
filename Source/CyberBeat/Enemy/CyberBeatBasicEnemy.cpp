@@ -12,6 +12,9 @@
 #include "Enemy/CyberBeatBeam.h"
 #include "CyberBeatTrack.h"
 #include "DrawDebugHelpers.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
+#include "CyberBeatBurst.h"
 
 ACyberBeatBasicEnemy::ACyberBeatBasicEnemy()
 {
@@ -59,7 +62,7 @@ void ACyberBeatBasicEnemy::BeginPlay()
     if (RingMaterial)
     {
         Ring->SetMaterial(0, RingMaterial);
-        Ring->SetRelativeLocation(FVector(0.f, 0.f, RingZOffset));
+        Ring->SetRelativeLocation(FVector(0.f, 0.f, RingZOffset - GetRingExtraDrop()));
         Ring->SetRelativeScale3D(FVector(RingSize / 100.f));   // plane is 100x100
         RingMID = Ring->CreateDynamicMaterialInstance(0);
         if (RingMID) { RingMID->SetVectorParameterValue(TEXT("GlowColor"), RingColor); }
@@ -114,6 +117,16 @@ void ACyberBeatBasicEnemy::Tick(float DeltaTime)
     }
     if (RingMID)
     {
+        const int32 LaneIdx = ((FMath::RoundToInt(LaneAngleDeg / 45.f) % 8) + 8) % 8;
+        if (LaneIdx != LastRingLane)
+        {
+            LastRingLane = LaneIdx;
+            if (!bIsPowerup)
+            {
+                RingMID->SetVectorParameterValue(TEXT("GlowColor"),
+                    (LaneIdx % 2 == 0) ? CardinalRingColor : DiagonalRingColor);
+            }
+        }
         RingMID->SetScalarParameterValue(TEXT("Intensity"), RingBaseIntensity + GlowCurrent * RingGlowBoost);
     }
 
@@ -195,7 +208,30 @@ void ACyberBeatBasicEnemy::Tick(float DeltaTime)
 void ACyberBeatBasicEnemy::Kill()
 {
     if (bIsPowerup) { Detonate(); }
+    PlayDeathEffect();
     Destroy();
+}
+
+void ACyberBeatBasicEnemy::PlayDeathEffect()
+{
+    const int32 LaneIdx = ((FMath::RoundToInt(LaneAngleDeg / 45.f) % 8) + 8) % 8;
+    const FLinearColor Color = bWasCharged ? ChargedRingColor
+                             : ((LaneIdx % 2 == 0) ? CardinalRingColor : DiagonalRingColor);
+    const float Size = bWasCharged ? DeathBurstSize * 1.6f : DeathBurstSize;
+    const FVector At = GetActorLocation();
+
+    if (BurstMaterial)
+    {
+        if (ACyberBeatBurst* B = GetWorld()->SpawnActor<ACyberBeatBurst>(At, FRotator::ZeroRotator))
+        {
+            B->Init(At, BurstMaterial, Color, Size * 0.25f, Size, 0.3f, 15.f);
+        }
+    }
+    if (DeathEffect)
+    {
+        UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), DeathEffect, At,
+            FRotator::ZeroRotator, FVector(1.f), true, true, ENCPoolMethod::None);
+    }
 }
 
 void ACyberBeatBasicEnemy::Detonate()
@@ -215,7 +251,7 @@ void ACyberBeatBasicEnemy::Detonate()
     }
     for (ACyberBeatBasicEnemy* V : Victims)
     {
-        if (IsValid(V)) { V->Destroy(); }   // Destroy, not Kill, so powerups don't chain
+        if (IsValid(V)) { V->PlayDeathEffect(); V->Destroy(); }
     }
 
     if (ACyberBeatBeam* Beam = GetWorld()->SpawnActor<ACyberBeatBeam>(Center, FRotator::ZeroRotator))
@@ -309,6 +345,7 @@ void ACyberBeatBasicEnemy::MakePowerup()
     bIsPowerup = true;
     Mesh->SetRelativeScale3D(Mesh->GetRelativeScale3D() * PowerupScale);
     if (MID) { MID->SetVectorParameterValue(TEXT("RimColor"), RimColor); }
+    bWasCharged = true;
 
     if (ChargeMaterial)
     {

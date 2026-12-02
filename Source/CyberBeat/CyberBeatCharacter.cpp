@@ -28,6 +28,10 @@
 #include "Enemy/CyberBeatBeam.h"
 #include "CyberBeatCountdownWidget.h"
 #include "CyberBeatSaveGame.h"
+#include "Enemy/CyberBeatBurst.h"
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimMontage.h"
+#include "Components/SkeletalMeshComponent.h"
 
 ACyberBeatCharacter::ACyberBeatCharacter()
 {
@@ -86,7 +90,10 @@ void ACyberBeatCharacter::BeginPlay()
 	if (ACyberBeatCore* Core = Cast<ACyberBeatCore>(
 			UGameplayStatics::GetActorOfClass(GetWorld(), ACyberBeatCore::StaticClass())))
 	{
+		LastCoreHealth = Core->GetHealth();
+		Core->OnHealthChanged.AddDynamic(this, &ACyberBeatCharacter::HandleCoreHealthChanged);
 		Core->OnCoreDestroyed.AddDynamic(this, &ACyberBeatCharacter::HandleCoreDestroyed);
+		
 	}
 
 
@@ -246,13 +253,16 @@ void ACyberBeatCharacter::Tick(float DeltaSeconds)
 
 	if (ShakeTimeLeft > 0.f)
 	{
+	if (ShakeTimeLeft > 0.f)
+	{
 		ShakeTimeLeft = FMath::Max(ShakeTimeLeft - DeltaSeconds, 0.f);
-		const float Alpha = ShakeTimeLeft / FMath::Max(MissShakeDuration, 0.01f);
+		const float Alpha = ShakeTimeLeft / FMath::Max(ShakeDuration, 0.01f);
 		const FVector Jitter(FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-1.f, 1.f), 0.f);
-		CameraBoom->SetWorldLocation(TrackCenter + Jitter * MissShakeStrength * Alpha);
+		CameraBoom->SetWorldLocation(TrackCenter + Jitter * ShakeStrength * Alpha);
 	}
 }
 
+}
 void ACyberBeatCharacter::TryAttack(bool bAirAttack)
 
 
@@ -262,6 +272,7 @@ void ACyberBeatCharacter::TryAttack(bool bAirAttack)
 	if (bGameEnded || bCountingDown || !bAttackEnabled) return;
 
 	PlayAttackEffect();
+	PlayAttackAnimation(bAirAttack);
 
 	if (!MusicManager)
 	{
@@ -315,7 +326,7 @@ void ACyberBeatCharacter::TryAttack(bool bAirAttack)
 	if (Result == EBeatTimingResult::Miss)
 	{
 		if (MissSound) { UGameplayStatics::PlaySound2D(this, MissSound); }
-		ShakeTimeLeft = MissShakeDuration;
+		
 	}
 
 	if (HUDWidget) { HUDWidget->ShowTiming(Result); }
@@ -410,6 +421,21 @@ void ACyberBeatCharacter::ShowEndScreen(TSubclassOf<UUserWidget> WidgetClass, bo
 
 void ACyberBeatCharacter::SpawnTeleportFX(const FVector& From, const FVector& To)
 {
+
+	if (TeleportBurstMaterial)
+    {
+        auto SpawnRing = [&](const FVector& At, float Start, float End)
+        {
+            FVector P = At;
+            P.Z = TrackCenter.Z + 3.f;
+            if (ACyberBeatBurst* B = GetWorld()->SpawnActor<ACyberBeatBurst>(P, FRotator::ZeroRotator))
+            {
+                B->Init(P, TeleportBurstMaterial, TeleportBurstColor, Start, End, 0.25f, 12.f);
+            }
+        };
+        SpawnRing(From, 60.f, 260.f);    // pops out where you left
+        SpawnRing(To, 260.f, 60.f);      // pulls in where you land
+    }
     if (DustEffect)
     {
         FVector P = From;
@@ -510,3 +536,23 @@ void ACyberBeatCharacter::SaveRunResult(bool bSongCompleted, bool& bOutNewHighSc
 
 
 
+void ACyberBeatCharacter::HandleCoreHealthChanged(int32 Health, int32 MaxHealth)
+{
+    if (Health < LastCoreHealth)
+    {
+        ShakeStrength = DamageShakeStrength;
+        ShakeDuration = DamageShakeDuration;
+        ShakeTimeLeft = ShakeDuration;
+    }
+    LastCoreHealth = Health;
+}
+
+void ACyberBeatCharacter::PlayAttackAnimation(bool bAir)
+{
+    UAnimMontage* Montage = bAir ? AirAttackMontage.Get() : GroundAttackMontage.Get();
+    UAnimInstance* Anim = GetMesh() ? GetMesh()->GetAnimInstance() : nullptr;
+    if (!Montage || !Anim) return;
+
+    const float Rate = Montage->GetPlayLength() / FMath::Max(AttackAnimSeconds, 0.05f);
+    Anim->Montage_Play(Montage, Rate);   // restarts if the same montage is already playing
+}

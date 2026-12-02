@@ -25,6 +25,7 @@ protected:
 
     UPROPERTY(EditAnywhere, Category = "Flying", meta = (ClampMin = "0.0", Units = "cm"))
     float FlyHeight = 250.f;
+    virtual float GetRingExtraDrop() const override { return FlyHeight; }
 
    
 };

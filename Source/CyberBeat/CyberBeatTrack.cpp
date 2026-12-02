@@ -27,13 +27,42 @@ ACyberBeatTrack::ACyberBeatTrack()
     if (PlaneMesh.Succeeded()) { GridDisc->SetStaticMesh(PlaneMesh.Object); }
 
     for (int32 i = 0; i < NumLanes; ++i)
+{
+    const FName MarkerName = *FString::Printf(TEXT("HitMarker%d"), i);
+
+    // Create the marker component.
+    UStaticMeshComponent* Marker =
+        CreateDefaultSubobject<UStaticMeshComponent>(MarkerName);
+
+    Marker->SetupAttachment(Root);
+    Marker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Marker->SetCastShadow(false);
+
+    // Use a plane mesh for the circular ring material.
+    if (PlaneMesh.Succeeded())
     {
-        UStaticMeshComponent* Marker = CreateDefaultSubobject<UStaticMeshComponent>(
-            FName(*FString::Printf(TEXT("HitMarker%d"), i)));
-        Marker->SetupAttachment(Root);
-        Marker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        Marker->SetCastShadow(false);
-        if (CubeMesh.Succeeded()) { Marker->SetStaticMesh(CubeMesh.Object); }
+            Marker->SetStaticMesh(PlaneMesh.Object);
+        }
+
+        // Position the marker around the track.
+        const float LaneDeg = i * 45.f;
+        const float LaneRad = FMath::DegreesToRadians(LaneDeg);
+
+        Marker->SetRelativeLocation(
+            FVector(FMath::Cos(LaneRad), FMath::Sin(LaneRad), 0.f) * TrackRadius
+            + FVector(0.f, 0.f, 2.f)
+        );
+
+        Marker->SetRelativeScale3D(
+            FVector(MarkerSize / 100.f, MarkerSize / 100.f, 1.f)
+        );
+
+        if (MarkerMaterial)
+        {
+            Marker->SetMaterial(0, MarkerMaterial);
+        }
+
+        // Store the component so the rest of the class can access it.
         HitMarkers.Add(Marker);
     }
 }
@@ -82,7 +111,9 @@ void ACyberBeatTrack::OnConstruction(const FTransform& Transform)
                 FVector(FMath::Cos(LaneRad), FMath::Sin(LaneRad), 0.f) * TrackRadius
                 + FVector(0.f, 0.f, 2.f));
             HitMarkers[i]->SetRelativeRotation(FRotator(0.f, LaneDeg, 0.f));
-            HitMarkers[i]->SetRelativeScale3D(FVector(MarkerLength / 100.f, MarkerWidth / 100.f, 4.f / 100.f));
+            HitMarkers[i]->SetRelativeScale3D(
+                FVector(MarkerSize / 100.f, MarkerSize / 100.f, 1.f)
+            );
             if (MarkerMaterial) { HitMarkers[i]->SetMaterial(0, MarkerMaterial); }
         }
     }
@@ -104,6 +135,17 @@ void ACyberBeatTrack::BeginPlay()
 
     InitLaneState(true);   // the PIE world has a fresh MPC instance, so everything is pushed again
     ApplyLevelConfig();
+
+    UE_LOG(LogTemp, Warning, TEXT("TRACK: radius=%.0f gridRadius=%.0f config=%s"),
+    TrackRadius, GetGridRadius(), *GetNameSafe(LevelConfig));
+    for (int32 i = 0; i < NumLanes; ++i)
+    {
+        UStaticMeshComponent* M = HitMarkers[i];
+        UE_LOG(LogTemp, Warning, TEXT("  marker %d: material=%s visible=%d blocked=%d dist=%.0f"),
+            i, M ? *GetNameSafe(M->GetMaterial(0)) : TEXT("null"),
+            M ? M->IsVisible() : 0, IsLaneBlocked(i) ? 1 : 0,
+            M ? M->GetRelativeLocation().Size2D() : 0.f);
+    }
 
     MarkerMIDs.Reset();
     for (int32 i = 0; i < NumLanes; ++i)
@@ -141,6 +183,8 @@ void ACyberBeatTrack::Tick(float DeltaSeconds)
                                   + PulseAlpha[i] * PulseIntensity;
             MarkerMIDs[i]->SetVectorParameterValue(TEXT("GlowColor"), Color);
             MarkerMIDs[i]->SetScalarParameterValue(TEXT("Intensity"), Intensity);
+                        const float S = (MarkerSize / 100.f) * (1.f + 0.35f * PulseAlpha[i] + 0.1f * ActiveAlpha[i]);
+            HitMarkers[i]->SetRelativeScale3D(FVector(S, S, 1.f));
         }
 
         PushLaneToMPC(i);   // does nothing unless this lane's value changed

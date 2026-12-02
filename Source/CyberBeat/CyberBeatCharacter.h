@@ -16,7 +16,7 @@ class USpringArmComponent;
 class ACyberBeatMusicManager;
 class USoundBase;
 class ACyberBeatTrack;
-
+class UAnimMontage;
 class UMaterialInterface;
 
 UCLASS(abstract)
@@ -150,6 +150,29 @@ protected:
 
     int32 LaneFromAxes(float X, float Y) const;
 
+	    UFUNCTION()
+    void HandleCoreHealthChanged(int32 Health, int32 MaxHealth);
+
+    UPROPERTY(EditDefaultsOnly, Category = "Feedback", meta = (ClampMin = "0.0"))
+    float DamageShakeStrength = 60.f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Feedback", meta = (ClampMin = "0.05", Units = "s"))
+    float DamageShakeDuration = 0.35f;
+
+    int32 LastCoreHealth = 0;
+    float ShakeStrength = 0.f;
+    float ShakeDuration = 0.25f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Feedback") TObjectPtr<UMaterialInterface> TeleportBurstMaterial;   // MI_Burst
+    UPROPERTY(EditDefaultsOnly, Category = "Feedback") FLinearColor TeleportBurstColor = FLinearColor(0.3f, 0.9f, 1.f);
+
+    UPROPERTY(EditDefaultsOnly, Category = "Animation") TObjectPtr<UAnimMontage> GroundAttackMontage;
+    UPROPERTY(EditDefaultsOnly, Category = "Animation") TObjectPtr<UAnimMontage> AirAttackMontage;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Animation", meta = (ClampMin = "0.1", Units = "s"))
+    float AttackAnimSeconds = 0.35f;
+
+    void PlayAttackAnimation(bool bAir);
 	
 	
 private:

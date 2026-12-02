@@ -104,6 +104,9 @@ protected:
     UPROPERTY(EditAnywhere, Category = "Track", meta = (ClampMin = "1.0", Units = "cm"))
     float MarkerWidth = 120.f;
 
+    UPROPERTY(EditAnywhere, Category = "Track", meta = (ClampMin = "10.0", Units = "cm"))
+    float MarkerSize = 140.f;
+
     /** Instance of M_Glow (GlowColor + Intensity parameters). */
     UPROPERTY(EditAnywhere, Category = "Look")
     TObjectPtr<UMaterialInterface> MarkerMaterial;
