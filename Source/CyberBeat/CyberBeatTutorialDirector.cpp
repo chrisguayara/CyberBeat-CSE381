@@ -17,6 +17,12 @@ void ACyberBeatTutorialDirector::BeginPlay()
 {
 	Super::BeginPlay();
 
+	
+	if (bBasicTutorial)
+	{
+		MoveTargets = { 0, 4 };
+	}
+
 	Player = Cast<ACyberBeatCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
 	Track = Cast<ACyberBeatTrack>(UGameplayStatics::GetActorOfClass(this, ACyberBeatTrack::StaticClass()));
 	Music = Cast<ACyberBeatMusicManager>(UGameplayStatics::GetActorOfClass(this, ACyberBeatMusicManager::StaticClass()));
@@ -37,10 +43,22 @@ void ACyberBeatTutorialDirector::BeginPlay()
 void ACyberBeatTutorialDirector::BuildHints()
 {
 	Hints.Reset();
+
 	AddHint(3, TEXT("Left click when the enemy reaches the red line"));
 	AddHint(7, TEXT("Move to the enemy's lane first, then click"));
-	AddHint(11, TEXT("Flying enemies need a right click"));
-	AddHint(33, TEXT("To move to a diagonal lane, press two keys together (like W + D)"), true);
+
+	if (!bBasicTutorial)
+	{
+		
+		AddHint(11, TEXT("Flying enemies need a right click"));
+
+		AddHint(
+			33,
+			TEXT("To move to a diagonal lane, press two keys together (like W + D)"),
+			true
+		);
+	}
+
 	AddHint(64, TEXT("Tutorial complete!"));
 }
 
@@ -135,6 +153,20 @@ void ACyberBeatTutorialDirector::UpdateGuide(float DeltaSeconds, float SongNow)
 	{
 		for (TActorIterator<ACyberBeatBasicEnemy> It(GetWorld()); It; ++It)
 		{
+
+			if (bBasicTutorial && It->RequiresAirAttack())
+			{
+				continue;
+			}
+
+			
+			const int32 EnemyLane =((FMath::RoundToInt(It->GetLaneAngleDeg() / 45.f) % 8) + 8) % 8;
+
+			if (bBasicTutorial && EnemyLane != 0 && EnemyLane != 4)
+			{
+				continue;
+			}
+
 			const float Arrival = It->GetArrivalSongTime();
 			if (Arrival < GuideStartSongTime || Arrival > GuideEndSongTime) continue;
 			if (Arrival < SongNow - 0.2f) continue;   

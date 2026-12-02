@@ -21,6 +21,9 @@ public:
 protected:
 	UPROPERTY(EditAnywhere, Category = "Tutorial") TSubclassOf<UCyberBeatTutorialWidget> PromptClass;
 
+	UPROPERTY(EditAnywhere, Category = "Tutorial")
+	bool bBasicTutorial = false;
+
 	UPROPERTY(EditAnywhere, Category = "Tutorial") TArray<int32> MoveTargets = { 2, 4, 6, 0 };
 
 	UPROPERTY(EditAnywhere, Category = "Tutorial", meta = (Units = "s")) float PauseBeforeSong = 1.5f;
