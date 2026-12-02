@@ -39,12 +39,20 @@ protected:
     UPROPERTY(meta = (BindWidget))
     UButton* TutorialButton;
 
+    UPROPERTY(meta = (BindWidgetOptional))
+    UButton* Level3Button;
+
+
     // Button click functions
     UFUNCTION()
     void LoadLevel1();
 
     UFUNCTION()
     void LoadLevel2();
+
+    UFUNCTION()
+    void LoadLevel3();
+
 
     UFUNCTION()
     void LoadTutorial();
@@ -59,6 +67,7 @@ protected:
     static constexpr const TCHAR * Level1MapName = TEXT("Lvl_TopDown");
     static constexpr const TCHAR * Level2MapName = TEXT("Lvl_TopDown2");
     static constexpr const TCHAR * TutorialMapName = TEXT("Lvl_Tutorial");
+    static constexpr const TCHAR* Level3MapName = TEXT("Lvl_TopDown3");
     
        
     UPROPERTY(EditDefaultsOnly, Category = "Level Info")
@@ -67,6 +76,8 @@ protected:
     UPROPERTY(EditDefaultsOnly, Category = "Level Info")
     TObjectPtr<UCyberBeatSongData> Level2Song;
     
+    UPROPERTY(EditDefaultsOnly, Category = "Level Info")
+    TObjectPtr<UCyberBeatSongData> Level3Song;
         
     UPROPERTY(EditDefaultsOnly, Category = "Level Info")
     TObjectPtr<UCyberBeatSongData> TutorialSong;

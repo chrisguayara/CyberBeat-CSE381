@@ -11,6 +11,7 @@
 #include "EngineUtils.h"
 #include "Enemy/CyberBeatBeam.h"
 #include "CyberBeatTrack.h"
+#include "DrawDebugHelpers.h"
 
 ACyberBeatBasicEnemy::ACyberBeatBasicEnemy()
 {
@@ -103,6 +104,8 @@ void ACyberBeatBasicEnemy::Init(ACyberBeatMusicManager* InManager, const FVector
 void ACyberBeatBasicEnemy::Tick(float DeltaTime)
 {
     Super::Tick(DeltaTime);
+
+    
 
     GlowCurrent = FMath::FInterpTo(GlowCurrent, GlowTarget, DeltaTime, GlowFadeSpeed);
     if (MID)
@@ -236,6 +239,10 @@ void ACyberBeatBasicEnemy::ReachCore()
     {
         Core->ApplyDamage(Dealt);
     }
+
+    UE_LOG(LogTemp, Warning, TEXT("HIT CORE: %s (%s) lane angle %.0f | powerup=%d | static mesh=%s visible=%d"),
+    *GetName(), *GetClass()->GetName(), LaneAngleDeg, bIsPowerup,
+    *GetNameSafe(Mesh->GetStaticMesh()), Mesh->IsVisible());
     Destroy();
 }
 
@@ -259,25 +266,25 @@ bool ACyberBeatBasicEnemy::IsInAttackRange() const
 void ACyberBeatBasicEnemy::StartLaneSwitch()
 {
     if (!bCanSwitchLanes || bHasSwitchedLanes) return;
+    bHasSwitchedLanes = true;   // one switch per enemy, even if there's nowhere to go
 
     const ACyberBeatTrack* Track = Cast<ACyberBeatTrack>(
         UGameplayStatics::GetActorOfClass(GetWorld(), ACyberBeatTrack::StaticClass()));
 
-    // Try one side, then the other. Only hop onto an open lane.
-    const float First = FMath::RandBool() ? 1.f : -1.f;
-    float Chosen = 0.f;
-    for (const float Dir : { First, -First })
-    {
-        const int32 Lane = ((FMath::RoundToInt((LaneAngleDeg + Dir * 45.f) / 45.f) % 8) + 8) % 8;
-        if (!Track || !Track->IsLaneBlocked(Lane)) { Chosen = Dir; break; }
-    }
+    const int32 CurrentLane = ((FMath::RoundToInt(LaneAngleDeg / 45.f) % 8) + 8) % 8;
 
-    bHasSwitchedLanes = true;      
-    if (Chosen == 0.f) return;    
+    // Next open lane clockwise. Blocked lanes are skipped, so it slides straight past them.
+    int32 Steps = 0;
+    for (int32 s = 1; s < ACyberBeatTrack::NumLanes; ++s)
+    {
+        const int32 Candidate = (CurrentLane + s) % ACyberBeatTrack::NumLanes;
+        if (!Track || !Track->IsLaneBlocked(Candidate)) { Steps = s; break; }
+    }
+    if (Steps == 0) return;   // every other lane is blocked, so it stays put
 
     bIsSwitchingLanes = true;
     SwitchStartAngle = LaneAngleDeg;
-    SwitchTargetAngle = SwitchStartAngle + Chosen * 45.f;
+    SwitchTargetAngle = SwitchStartAngle + Steps * 45.f;   // adding keeps the slide going clockwise across the 0/360 wrap
     SwitchElapsedTime = 0.f;
 }
 

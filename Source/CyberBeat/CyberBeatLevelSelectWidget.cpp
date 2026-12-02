@@ -24,6 +24,9 @@ void UCyberBeatLevelSelectWidget::NativeConstruct()
 		Level2Button->OnClicked.AddDynamic(this, &UCyberBeatLevelSelectWidget::LoadLevel2);
 	}
 
+	if (Level3Button) { Level3Button->OnClicked.AddDynamic(this, &UCyberBeatLevelSelectWidget::LoadLevel3); }
+
+
 	if (TutorialButton)
 	{
 		TutorialButton->OnClicked.AddDynamic(this, &UCyberBeatLevelSelectWidget::LoadTutorial);
@@ -54,6 +57,9 @@ void UCyberBeatLevelSelectWidget::LoadTutorial()
 	UGameplayStatics::OpenLevel(this, FName(TutorialMapName));
 }
 
+void UCyberBeatLevelSelectWidget::LoadLevel3() { UGameplayStatics::OpenLevel(this, FName(Level3MapName)); }
+
+
 FString UCyberBeatLevelSelectWidget::FormatLength(float Seconds)
 {
 	const int32 Total = FMath::RoundToInt(Seconds);
@@ -66,6 +72,7 @@ void UCyberBeatLevelSelectWidget::RefreshLevelInfo()
 
 	ApplyLevelInfo(Level1Button, Level1Song.Get(), FName(Level1MapName), Save);
 	ApplyLevelInfo(Level2Button, Level2Song.Get(), FName(Level2MapName), Save);
+	ApplyLevelInfo(Level3Button, Level3Song.Get(), FName(Level3MapName), Save);
 	ApplyLevelInfo(TutorialButton, TutorialSong.Get(), FName(TutorialMapName), Save);
 }
 
