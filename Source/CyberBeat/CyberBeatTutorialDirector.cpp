@@ -20,7 +20,7 @@ void ACyberBeatTutorialDirector::BeginPlay()
 	
 	if (bBasicTutorial)
 	{
-		MoveTargets = { 0, 4 };
+		MoveTargets = { 4,0 };
 	}
 
 	Player = Cast<ACyberBeatCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
@@ -44,22 +44,27 @@ void ACyberBeatTutorialDirector::BuildHints()
 {
 	Hints.Reset();
 
-	AddHint(3, TEXT("Left click when the enemy reaches the red line"));
-	AddHint(7, TEXT("Move to the enemy's lane first, then click"));
-
-	if (!bBasicTutorial)
+	if (CustomHints.Num() > 0)
 	{
-		
-		AddHint(11, TEXT("Flying enemies need a right click"));
-
-		AddHint(
-			33,
-			TEXT("To move to a diagonal lane, press two keys together (like W + D)"),
-			true
-		);
+		for (const FTutorialHintEntry& E : CustomHints)
+		{
+			FHint H;
+			H.Time = FirstBeatSeconds + (E.Bar - 1) * 4 * SecondsPerBeat;
+			H.Text = E.Text;
+			H.bUnlockDiagonals = E.bUnlockDiagonals;
+			Hints.Add(H);
+		}
+		Hints.StableSort([](const FHint& A, const FHint& B) { return A.Time < B.Time; });
+		return;
 	}
 
-	AddHint(64, TEXT("Tutorial complete!"));
+	AddHint(3, TEXT("Left click when the enemy reaches the red line"));
+	AddHint(6, TEXT("Move to the enemy's lane first, then click"));
+	AddHint(9, TEXT("Now switch lanes between hits"));
+	AddHint(30, TEXT("Tutorial complete!"));
+
+	
+	
 }
 
 void ACyberBeatTutorialDirector::AddHint(int32 Bar, const TCHAR* Text, bool bUnlockDiagonals)

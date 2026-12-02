@@ -8,6 +8,15 @@ class ACyberBeatCharacter;
 class ACyberBeatTrack;
 class ACyberBeatMusicManager;
 class UCyberBeatTutorialWidget;
+USTRUCT(BlueprintType)
+struct FTutorialHintEntry
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, meta = (ClampMin = "1")) int32 Bar = 1;
+	UPROPERTY(EditAnywhere) FText Text;
+	UPROPERTY(EditAnywhere) bool bUnlockDiagonals = false;
+};
 
 UCLASS()
 class CYBERBEAT_API ACyberBeatTutorialDirector : public AActor
@@ -24,19 +33,22 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Tutorial")
 	bool bBasicTutorial = false;
 
+	
+	UPROPERTY(EditAnywhere, Category = "Tutorial") TArray<FTutorialHintEntry> CustomHints;
+
 	UPROPERTY(EditAnywhere, Category = "Tutorial") TArray<int32> MoveTargets = { 2, 4, 6, 0 };
 
 	UPROPERTY(EditAnywhere, Category = "Tutorial", meta = (Units = "s")) float PauseBeforeSong = 1.5f;
 
 	/** Each hint shows this many seconds before its time */
-	UPROPERTY(EditAnywhere, Category = "Tutorial", meta = (Units = "s")) float PromptLeadSeconds = 3.f;
+	UPROPERTY(EditAnywhere, Category = "Tutorial", meta = (Units = "s")) float PromptLeadSeconds = 1.5f;
 
 	
-	UPROPERTY(EditAnywhere, Category = "TutorialTiming", meta = (Units = "s")) float FirstBeatSeconds = 6.746f;
-	UPROPERTY(EditAnywhere, Category = "TutorialTiming", meta = (Units = "s")) float SecondsPerBeat = 0.5503647f;
+	UPROPERTY(EditAnywhere, Category = "TutorialTiming", meta = (Units = "s")) float FirstBeatSeconds = 0.081f;
+	UPROPERTY(EditAnywhere, Category = "TutorialTiming", meta = (Units = "s")) float SecondsPerBeat = 0.483871f;
 
-	UPROPERTY(EditAnywhere, Category = "TutorialGuide", meta = (Units = "s")) float GuideStartSongTime = 77.f;
-	UPROPERTY(EditAnywhere, Category = "TutorialGuide", meta = (Units = "s")) float GuideEndSongTime = 112.f;
+	UPROPERTY(EditAnywhere, Category = "TutorialGuide", meta = (Units = "s")) float GuideStartSongTime = 17.f;
+	UPROPERTY(EditAnywhere, Category = "TutorialGuide", meta = (Units = "s")) float GuideEndSongTime = 27.5f;
 	UPROPERTY(EditAnywhere, Category = "TutorialGuide", meta = (ClampMin = "0.5", Units = "s")) float GuideLookAheadSeconds = 2.f;
 
 private:
