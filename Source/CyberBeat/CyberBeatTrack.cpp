@@ -35,6 +35,7 @@ ACyberBeatTrack::ACyberBeatTrack()
         CreateDefaultSubobject<UStaticMeshComponent>(MarkerName);
 
         
+        
     Marker->SetupAttachment(Root);
     Marker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Marker->SetCastShadow(false);
