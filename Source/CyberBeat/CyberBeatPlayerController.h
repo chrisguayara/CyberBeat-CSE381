@@ -18,6 +18,7 @@ class UCyberBeatSettingsWidget;
 class UCyberBeatSaveGame;
 class UUserWidget;
 class USoundMix;
+class UCyberBeatCountdownWidget;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
 
@@ -33,6 +34,9 @@ class ACyberBeatPlayerController : public APlayerController
 public:
 	ACyberBeatPlayerController();
 	void ApplyAudioSettings(const UCyberBeatSaveGame* Data);
+	void StartResumeCountdown();
+
+	virtual void Tick(float DeltaSeconds) override;
 
 protected:
 
@@ -79,7 +83,22 @@ protected:
 	UFUNCTION() void ShowSettings();
 
 	
+	UPROPERTY(EditDefaultsOnly, Category = "Resume Countdown")
+	TSubclassOf<UCyberBeatCountdownWidget> ResumeCountdownWidgetClass;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Resume Countdown", meta = (ClampMin = "1"))
+	int32 ResumeCountdownSeconds = 3;
+
+	UPROPERTY()
+	TObjectPtr<UCyberBeatCountdownWidget> ResumeCountdownWidget;
+
+	bool bResumeCountingDown = false;
+
+	double ResumeCountdownEndTime = 0.0;
+
+	int32 LastResumeCountdownNumber = 0;
+
+	void FinishResumeCountdown();
 
 
 };

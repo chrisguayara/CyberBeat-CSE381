@@ -89,6 +89,9 @@ protected:
     UPROPERTY(EditAnywhere, Category = "Fail", meta = (ClampMin = "0.1", ClampMax = "1.0"))
     float FailMinPitch = 0.15f;
 
+    UPROPERTY(EditAnywhere, Category = "Music")
+    bool bUseCustomSong = false;
+
 private:
     UFUNCTION()
     void HandleQuartzBeat(

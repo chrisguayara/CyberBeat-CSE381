@@ -14,6 +14,7 @@ class UButton;
 class UCyberBeatSongData;
 class UCyberBeatSaveGame;
 class UTextBlock;
+class UCyberBeatCustomSongWidget;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnLevelSelectBack);
 UCLASS()
@@ -93,6 +94,20 @@ protected:
     TSubclassOf<UUserWidget> TooltipWidgetClass;
     
  
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UButton> CustomSongButton;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Custom Song")
+    TSubclassOf<UCyberBeatCustomSongWidget> CustomSongWidgetClass;
+
+    UPROPERTY()
+    TObjectPtr<UCyberBeatCustomSongWidget> CustomSongWidget;
+
+    UFUNCTION()
+    void HandleCustomSong();
+
+    UFUNCTION()
+    void HandleCustomSongBack();
 
 
 };

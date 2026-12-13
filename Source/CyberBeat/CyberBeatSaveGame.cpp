@@ -25,6 +25,8 @@ bool UCyberBeatSaveGame::RecordRun(FName LevelName, int32 Score, bool bFullCombo
 {
 	bOutNewHighScore = false;
 
+	// Custom songs do not save permanent records
+	if (LevelName == FName(TEXT("Lvl_Custom"))) return false;
 	
 	if (Score <= 0)
 	{

@@ -7,6 +7,7 @@
 #include "CyberBeatMusicManager.h"
 #include "EngineUtils.h"
 #include "CyberBeatSettingsWidget.h"
+#include "CyberBeatPlayerController.h"
 
 void UCyberBeatPauseMenu::NativeConstruct()
 {
@@ -41,17 +42,13 @@ void UCyberBeatPauseMenu::Resume()
         SettingsWidget = nullptr;
     }
 
-    APlayerController* PC = GetOwningPlayer();
-    UGameplayStatics::SetGamePaused(this, false);
-    for (TActorIterator<ACyberBeatMusicManager> It(GetWorld()); It; ++It) It->ResumeMusic();
+    ACyberBeatPlayerController* PC = Cast<ACyberBeatPlayerController>(GetOwningPlayer());
 
-    FInputModeGameAndUI InputMode;
-    InputMode.SetHideCursorDuringCapture(false);
-    InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
-    PC->SetInputMode(InputMode);
-    PC->SetShowMouseCursor(false);
+    if (!PC) return;
 
     RemoveFromParent();
+
+    PC->StartResumeCountdown();
 }
 
 void UCyberBeatPauseMenu::OnSettings()

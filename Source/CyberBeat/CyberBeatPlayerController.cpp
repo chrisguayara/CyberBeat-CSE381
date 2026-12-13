@@ -23,6 +23,8 @@
 #include "CyberBeatSaveGame.h"
 #include "Sound/SoundMix.h"
 #include "Sound/SoundClass.h"
+#include "CyberBeatCountdownWidget.h"
+#include "HAL/PlatformTime.h"
 
 ACyberBeatPlayerController::ACyberBeatPlayerController()
 {
@@ -31,6 +33,9 @@ ACyberBeatPlayerController::ACyberBeatPlayerController()
 	bShowMouseCursor = true;
 	DefaultMouseCursor = EMouseCursor::Default;
 	
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bTickEvenWhenPaused = true;
+	bShouldPerformFullTickWhenPaused = true;
 }
 
 void ACyberBeatPlayerController::BeginPlay()
@@ -58,6 +63,34 @@ void ACyberBeatPlayerController::BeginPlay()
 	}
 
 }
+
+void ACyberBeatPlayerController::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	if (!bResumeCountingDown) return;
+
+	const double Remaining = ResumeCountdownEndTime - FPlatformTime::Seconds();
+
+	if (Remaining <= 0.0)
+	{
+		FinishResumeCountdown();
+		return;
+	}
+
+	const int32 Number = FMath::CeilToInt(Remaining);
+
+	if (Number != LastResumeCountdownNumber)
+	{
+		LastResumeCountdownNumber = Number;
+
+		if (ResumeCountdownWidget)
+		{
+			ResumeCountdownWidget->ShowNumber(Number);
+		}
+	}
+}
+
 
 void ACyberBeatPlayerController::SetupInputComponent()
 {
@@ -94,6 +127,7 @@ void ACyberBeatPlayerController::SetupInputComponent()
 
 void ACyberBeatPlayerController::TogglePause()
 {
+	if (bResumeCountingDown) return;
 
 	if (GetWorld()->GetMapName().Contains(TEXT("MainMenu"))) return;
 
@@ -184,3 +218,59 @@ void ACyberBeatPlayerController::ApplyAudioSettings(const UCyberBeatSaveGame* Da
 		this, SettingsMix, Master,
 		FMath::Clamp(Data->MasterVolume, 0.f, 1.f),1.f, 0.f, true);  
 }
+
+
+void ACyberBeatPlayerController::StartResumeCountdown()
+{
+	if (bResumeCountingDown) return;
+
+	if (!ResumeCountdownWidgetClass)
+	{
+		FinishResumeCountdown();
+		return;
+	}
+
+	ResumeCountdownWidget = CreateWidget<UCyberBeatCountdownWidget>(this, ResumeCountdownWidgetClass);
+
+	if (!ResumeCountdownWidget)
+	{
+		FinishResumeCountdown();
+		return;
+	}
+
+	bResumeCountingDown = true;
+
+	ResumeCountdownEndTime = FPlatformTime::Seconds() + ResumeCountdownSeconds;
+	LastResumeCountdownNumber = ResumeCountdownSeconds;
+
+	ResumeCountdownWidget->AddToViewport(100);
+	ResumeCountdownWidget->ShowNumber(LastResumeCountdownNumber);
+
+	bShowMouseCursor = false;
+}
+
+void ACyberBeatPlayerController::FinishResumeCountdown()
+{
+	bResumeCountingDown = false;
+
+	UGameplayStatics::SetGamePaused(this, false);
+
+	for (TActorIterator<ACyberBeatMusicManager> It(GetWorld()); It; ++It)
+	{
+		It->ResumeMusic();
+	}
+
+	if (ResumeCountdownWidget)
+	{
+		ResumeCountdownWidget->ShowGo();
+		ResumeCountdownWidget = nullptr;
+	}
+
+	FInputModeGameAndUI InputMode;
+	InputMode.SetHideCursorDuringCapture(false);
+	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	SetInputMode(InputMode);
+
+	bShowMouseCursor = false;
+}
+

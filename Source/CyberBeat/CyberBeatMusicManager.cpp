@@ -5,7 +5,7 @@
 
 #include "Quartz/QuartzSubsystem.h"
 #include "Quartz/AudioMixerClockHandle.h"
-
+#include "CyberBeatGameInstance.h"
 
 ACyberBeatMusicManager::ACyberBeatMusicManager()
 {
@@ -15,6 +15,27 @@ ACyberBeatMusicManager::ACyberBeatMusicManager()
 void ACyberBeatMusicManager::BeginPlay()
 {
     Super::BeginPlay();
+
+    // Load custom song if enabled
+    if (bUseCustomSong)
+    {
+        UCyberBeatGameInstance* GI = Cast<UCyberBeatGameInstance>(GetGameInstance());
+
+        if (!GI || !GI->HasCustomSong())
+        {
+            UE_LOG(LogTemp, Error, TEXT("No custom song selected."));
+            return;
+        }
+
+        FString ErrorMessage;
+        SongData = GI->CreateCustomSongData(ErrorMessage);
+
+        if (!SongData)
+        {
+            UE_LOG(LogTemp, Error, TEXT("Failed to create custom song: %s"), *ErrorMessage);
+            return;
+        }
+    }
 
     if (!SongData || !SongData->MusicTrack) return;
 
@@ -254,6 +275,22 @@ void ACyberBeatMusicManager::StartFailSequence()
 void ACyberBeatMusicManager::Tick(float DeltaTime)
 {
     Super::Tick(DeltaTime);
+
+    // Detect the end of a custom song
+    if (bUseCustomSong && bSongStarted && !bSongFinished && !bFailed && !bEnding && MusicComponent && MusicComponent->IsPlaying())
+    {
+        const float ElapsedTime = GetSongTimeSeconds() + SongData->AudioStartOffsetSeconds;
+        const float Duration = GetSongDurationSeconds();
+
+        if (Duration > 0.f && ElapsedTime >= Duration)
+        {
+            MusicComponent->Stop();
+            HandleAudioFinished();
+            return;
+        }
+    }
+
+
     if (!bFailed || !MusicComponent) return;
 
     FailElapsed += DeltaTime;
@@ -328,5 +365,4 @@ void ACyberBeatMusicManager::ResumeMusic()
         Handle->ResumeClock(this, Handle);
     }
 }
-
 

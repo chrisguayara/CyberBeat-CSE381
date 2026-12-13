@@ -7,6 +7,7 @@
 #include "CyberBeatSaveGame.h"
 #include "CyberBeatSongData.h"
 #include "Components/TextBlock.h"
+#include "CyberBeatCustomSongWidget.h"
 
 void UCyberBeatLevelSelectWidget::NativeConstruct()
 {
@@ -30,6 +31,11 @@ void UCyberBeatLevelSelectWidget::NativeConstruct()
 	if (TutorialButton)
 	{
 		TutorialButton->OnClicked.AddDynamic(this, &UCyberBeatLevelSelectWidget::LoadTutorial);
+	}
+
+	if (CustomSongButton)
+	{
+		CustomSongButton->OnClicked.AddUniqueDynamic(this, &UCyberBeatLevelSelectWidget::HandleCustomSong);
 	}
 
 	RefreshLevelInfo();
@@ -128,5 +134,33 @@ void UCyberBeatLevelSelectWidget::ApplyLevelInfo(UButton* Button, const UCyberBe
 
 		Button->SetToolTip(Tooltip);
 	}
+}
+
+
+void UCyberBeatLevelSelectWidget::HandleCustomSong()
+{
+	if (!CustomSongWidgetClass) return;
+
+	if (!CustomSongWidget)
+	{
+		CustomSongWidget = CreateWidget<UCyberBeatCustomSongWidget>(GetOwningPlayer(), CustomSongWidgetClass);
+	}
+
+	if (!CustomSongWidget) return;
+
+	CustomSongWidget->OnBack.AddUniqueDynamic(this, &UCyberBeatLevelSelectWidget::HandleCustomSongBack);
+
+	CustomSongWidget->AddToViewport();
+	SetVisibility(ESlateVisibility::Collapsed);
+}
+
+void UCyberBeatLevelSelectWidget::HandleCustomSongBack()
+{
+	if (CustomSongWidget)
+	{
+		CustomSongWidget->RemoveFromParent();
+	}
+
+	SetVisibility(ESlateVisibility::Visible);
 }
 
