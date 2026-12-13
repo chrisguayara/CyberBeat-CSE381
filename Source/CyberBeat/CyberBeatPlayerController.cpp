@@ -224,6 +224,8 @@ void ACyberBeatPlayerController::StartResumeCountdown()
 {
 	if (bResumeCountingDown) return;
 
+	UGameplayStatics::SetGamePaused(this, true);
+
 	if (!ResumeCountdownWidgetClass)
 	{
 		FinishResumeCountdown();

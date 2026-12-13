@@ -156,6 +156,8 @@ void ACyberBeatCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
 
+	if (UGameplayStatics::IsGamePaused(this)) return;
+
 	if (bCountingDown) { TickCountdown(DeltaSeconds); }
 
 	const APlayerController* PC = Cast<APlayerController>(GetController());
