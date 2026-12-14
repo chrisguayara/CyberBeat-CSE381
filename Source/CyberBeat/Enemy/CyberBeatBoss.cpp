@@ -14,6 +14,15 @@
 #include "NiagaraSystem.h"
 #include "Sound/SoundBase.h"
 
+ACyberBeatBoss::ACyberBeatBoss()
+{
+    OutlineMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("OutlineMesh"));
+    OutlineMesh->SetupAttachment(Mesh);
+    OutlineMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    OutlineMesh->SetCastShadow(false);
+    OutlineMesh->SetVisibility(false);
+}
+
 void ACyberBeatBoss::BeginPlay()
 {
     Super::BeginPlay();
@@ -28,35 +37,57 @@ void ACyberBeatBoss::BeginPlay()
     Center.Z += RunHeight;
     SpawnRadius = BossSpawnRadius;
     CurrentRadius = SpawnRadius;
-    StageLocation = GetActorLocation();       // wherever you placed him in the level
 
-    MakePowerup();                            // reuses the charged look: lightning shell + pulsing rim
+    // Where you placed him sets his stage ring (distance from the core) and height.
+    StageLocation = GetActorLocation();
+    StageZ = StageLocation.Z;
+    const float Dx = StageLocation.X - Center.X;
+    const float Dy = StageLocation.Y - Center.Y;
+    StageRadius = FMath::Sqrt(Dx * Dx + Dy * Dy);
+    if (StageRadius < 300.f) { StageRadius = 1100.f; }
+
+    MakePowerup();                            // lightning shell + pulsing rim
     BigScale = Mesh->GetRelativeScale3D();
     SmallScale = BigScale * Stage2ScaleFactor;
+    MeshBaseLocation = Mesh->GetRelativeLocation();
+    MeshBaseRotation = Mesh->GetRelativeRotation();
     BossBaseIntensity = BaseIntensity;
     if (MID) { MID->SetVectorParameterValue(TEXT("RimColor"), BossRimColor); }
+
+    // emissive outline: a copy of the mesh pushed out along its normals (see M_BossOutline)
+    if (OutlineMaterial && Mesh->GetStaticMesh())
+    {
+        OutlineMesh->SetStaticMesh(Mesh->GetStaticMesh());
+        OutlineMesh->SetRelativeTransform(FTransform::Identity);
+        OutlineMID = UMaterialInstanceDynamic::Create(OutlineMaterial, this);
+        for (int32 s = 0; s < OutlineMesh->GetNumMaterials(); ++s) { OutlineMesh->SetMaterial(s, OutlineMID); }
+        OutlineMesh->SetVisibility(true);
+    }
 
     Health = MaxHealth;
     if (APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0))
     {
-        if (HealthWidgetClass)
+        UClass* WidgetClass = HealthWidgetClass ? HealthWidgetClass.Get() : UCyberBeatBossHealthWidget::StaticClass();
+        HealthWidget = CreateWidget<UCyberBeatBossHealthWidget>(PC, WidgetClass);
+        if (HealthWidget)
         {
-            HealthWidget = CreateWidget<UCyberBeatBossHealthWidget>(PC, HealthWidgetClass);
-            if (HealthWidget)
-            {
-                HealthWidget->AddToViewport(10);
-                HealthWidget->SetHealth(Health, MaxHealth);
-            }
+            HealthWidget->AddToViewport(10);
+            HealthWidget->SetHealth(Health, MaxHealth);
         }
     }
 
+    // He grows in from nothing while the countdown runs.
+    Mesh->SetRelativeScale3D(FVector::ZeroVector);
     PlaySfx(AppearSound);
-    State = EBossState::Waiting;
+    SpawnFx(StageLocation, PoofColor, 700.f, 0.6f);
+    SpawnNiagara(SmokeEffect, StageLocation);
+    State = EBossState::Intro;
     StateTime = 0.f;
 }
 
 void ACyberBeatBoss::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+    ResetPlaybackSpeed();
     if (HealthWidget) { HealthWidget->RemoveFromParent(); }
     Super::EndPlay(EndPlayReason);
 }
@@ -65,14 +96,39 @@ void ACyberBeatBoss::Tick(float DeltaTime)
 {
     Super::Tick(DeltaTime);
 
-    if (!IsValid(Manager) || Manager->IsFailed() || State == EBossState::Defeated) return;
+    if (!IsValid(Manager) || State == EBossState::Defeated) return;
+    if (Manager->IsFailed()) { ResetPlaybackSpeed(); return; }
 
     StateTime += DeltaTime;
     Flash = FMath::Max(Flash - DeltaTime * 4.f, 0.f);
     BaseIntensity = BossBaseIntensity + Flash * HitFlashBoost;
 
+    UpdatePlaybackSpeed();
+    UpdateFightTimer();
+    if (State == EBossState::Defeated) return;
+
+    FaceCore();
+    UpdateBodyMotion(DeltaTime);
+    UpdateOutline();
+    UpdateStageTeleport(DeltaTime);
+    UpdateEchoes();
+
     switch (State)
     {
+    case EBossState::Intro:
+    {
+        const float A = FMath::Clamp(StateTime / FMath::Max(IntroSeconds, 0.1f), 0.f, 1.f);
+        Mesh->SetRelativeScale3D(FMath::Lerp(FVector::ZeroVector, BigScale, FMath::InterpEaseInOut(0.f, 1.f, A, 2.f)));
+        if (A >= 1.f)
+        {
+            PlaySfx(ScreechSound);              // the roar when he finishes appearing
+            Shake(ScreechShake * 0.6f, 0.4f);
+            State = EBossState::Waiting;
+            StateTime = 0.f;
+        }
+        break;
+    }
+
     case EBossState::Waiting:
     {
         const float Delay = (Cycle == 0) ? StartDelay : 1.f;
@@ -82,7 +138,8 @@ void ACyberBeatBoss::Tick(float DeltaTime)
 
     case EBossState::SummonTelegraph:
     {
-        const float A = FMath::Clamp(StateTime / (SummonTelegraphSeconds / CycleSpeed()), 0.f, 1.f);
+        const float Dur = (SummonTelegraphSeconds / CycleSpeed()) * (1.f + 0.5f * (1.f - EaseRamp()));
+        const float A = FMath::Clamp(StateTime / Dur, 0.f, 1.f);
         ShowLaneRamp(PendingLane, A);
         if (A >= 1.f)
         {
@@ -97,7 +154,8 @@ void ACyberBeatBoss::Tick(float DeltaTime)
     case EBossState::SummonCooldown:
     {
         const bool bLast = MinionsLaunched >= MinionsPerCycle;
-        const float Dur = bLast ? (MinionTravelSeconds / CycleSpeed() + 1.f) : (SummonGapSeconds / CycleSpeed());
+        const float Dur = bLast ? (MinionTravelSeconds / CycleSpeed() + 1.f)
+                                : (SummonGapSeconds / CycleSpeed()) * (1.f + (1.f - EaseRamp()));
         if (StateTime >= Dur)
         {
             if (bLast) { EnterShrinking(); } else { EnterSummonTelegraph(); }
@@ -121,13 +179,16 @@ void ACyberBeatBoss::Tick(float DeltaTime)
     {
         const float Dur = FMath::Max(RunTelegraphSeconds / CycleSpeed(), MinRunTelegraphSeconds);
         const bool bOn = FMath::Fmod(StateTime * BlinkHz, 1.f) < 0.5f;
-        if (BossTrack) { BossTrack->SetLaneColor(PendingLane, TelegraphRed, bOn ? 2.5f : 0.f); }
+        if (BossTrack)
+        {
+            for (int32 L : PendingLanes) { BossTrack->SetLaneColor(L, TelegraphRed, bOn ? 2.5f : 0.f); }
+        }
         if (bOn && !bBlinkWasOn) { PlaySfx(WarningBeepSound); }
         bBlinkWasOn = bOn;
 
         if (StateTime >= Dur)
         {
-            ClearLane(PendingLane);
+            ClearAllPendingLanes();
             EnterRunning();
         }
         break;
@@ -157,7 +218,7 @@ bool ACyberBeatBoss::UpdateCustomMovement(float Now)
 {
     if (State == EBossState::Running)
     {
-        const float Speed = (SpawnRadius - HitRadius) / FMath::Max(RunTime, 0.1f);   // cm per second, constant
+        const float Speed = (SpawnRadius - HitRadius) / FMath::Max(RunTime, 0.1f);   // constant cm per second
         CurrentRadius = FMath::Min(HitRadius + (ArrivalSongTime - Now) * Speed, SpawnRadius);
         UpdateEnemyPosition();
 
@@ -180,12 +241,15 @@ void ACyberBeatBoss::EnterSummonCooldown()
 {
     State = EBossState::SummonCooldown;
     StateTime = 0.f;
+    if (FMath::FRand() < TeleportChance) { StartStageTeleport(); }
 }
 
 void ACyberBeatBoss::EnterShrinking()
 {
     State = EBossState::Shrinking;
     StateTime = 0.f;
+    bStageTeleporting = false;
+    SetActorHiddenInGame(false);
     PlaySfx(ShrinkSound);
     PlaySfx(ScreechSound);
     Shake(ScreechShake, 0.4f);
@@ -206,7 +270,7 @@ void ACyberBeatBoss::EnterRunTelegraph()
 {
     State = EBossState::RunTelegraph;
     StateTime = 0.f;
-    PendingLane = PickLane();
+    PickRunLanes();
     bBlinkWasOn = false;
 }
 
@@ -218,7 +282,9 @@ void ACyberBeatBoss::EnterRunning()
     const float Now = Manager->GetSongTimeSeconds();
     ArrivalSongTime = SnapToBeat(Now + RunTravelSeconds / CycleSpeed());   // moves smoothly, lands on a beat
     RunTime = ArrivalSongTime - Now;
+    EchoTravel = RunTime;
 
+    PendingLane = PendingLanes.Num() > 0 ? PendingLanes[0] : 0;
     LaneAngleDeg = PendingLane * 45.f;
     CurrentRadius = SpawnRadius;
     Mesh->SetRelativeScale3D(SmallScale);
@@ -228,6 +294,19 @@ void ACyberBeatBoss::EnterRunning()
     SpawnFx(GetActorLocation(), PoofColor, 450.f);
     SpawnNiagara(SmokeEffect, GetActorLocation());
     PlaySfx(RunAppearSound);
+
+    // The other lanes get a copy each, a few beats apart, so a human can actually reach them.
+    if (bMultiRun)
+    {
+        const float BeatInterval = 60.f / FMath::Max(Manager->GetBPM(), 1.f);
+        for (int32 i = 1; i < PendingLanes.Num(); ++i)
+        {
+            FPendingEcho Echo;
+            Echo.Lane = PendingLanes[i];
+            Echo.Arrival = ArrivalSongTime + i * MultiLaneOffsetBeats * BeatInterval;
+            PendingEchoes.Add(Echo);
+        }
+    }
 }
 
 void ACyberBeatBoss::EnterGrowing()
@@ -238,6 +317,8 @@ void ACyberBeatBoss::EnterGrowing()
     MinionsLaunched = 0;
     ++Cycle;
 
+    PickStageSpot();
+    bStageTeleporting = false;
     SetActorLocation(StageLocation);
     Mesh->SetRelativeScale3D(SmallScale);
     SetActorHiddenInGame(false);
@@ -254,10 +335,29 @@ void ACyberBeatBoss::EnterGrowing()
 void ACyberBeatBoss::LaunchMinion(int32 Lane)
 {
     PlaySfx(MinionLaunchSound);
-    if (!MinionClass) return;
+
+    const float FastChance = FMath::Min(FastMinionChance + 0.08f * Cycle, 0.6f);
+    const bool bFast = FMath::FRand() < FastChance;
+
+    float Travel = (MinionTravelSeconds / CycleSpeed()) * (1.f + 0.4f * (1.f - EaseRamp()));
+    if (bFast) { Travel *= FastMinionTravelFactor; }
+    const float Arrival = SnapToBeat(Manager->GetSongTimeSeconds() + Travel);
+
+    TSubclassOf<ACyberBeatBasicEnemy> SpawnClass = MinionClass;
+    if (bFast && FastMinionClass.Get() != nullptr) { SpawnClass = FastMinionClass; }
+
+    if (ACyberBeatBasicEnemy* Minion = SpawnOnLane(SpawnClass, Lane, Arrival))
+    {
+        if (bFast) { Minion->SetActorScale3D(FVector(FastMinionScale)); }
+        Minion->OnKilledNative.AddUObject(this, &ACyberBeatBoss::HandleMinionKilled);
+    }
+}
+
+ACyberBeatBasicEnemy* ACyberBeatBoss::SpawnOnLane(TSubclassOf<ACyberBeatBasicEnemy> SpawnClass, int32 Lane, float Arrival)
+{
+    if (!SpawnClass) return nullptr;
 
     const float Now = Manager->GetSongTimeSeconds();
-    const float Arrival = SnapToBeat(Now + MinionTravelSeconds / CycleSpeed());
     const float AngleDeg = Lane * 45.f;
     const float Rad = FMath::DegreesToRadians(AngleDeg);
     const FVector SpawnLocation = Center + FVector(FMath::Cos(Rad), FMath::Sin(Rad), 0.f) * SpawnRadius;
@@ -265,20 +365,39 @@ void ACyberBeatBoss::LaunchMinion(int32 Lane)
     FActorSpawnParameters Params;
     Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-    if (ACyberBeatBasicEnemy* Minion = GetWorld()->SpawnActor<ACyberBeatBasicEnemy>(
-            MinionClass, SpawnLocation, FRotator(0.f, AngleDeg + 180.f, 0.f), Params))
+    ACyberBeatBasicEnemy* Enemy = GetWorld()->SpawnActor<ACyberBeatBasicEnemy>(
+        SpawnClass, SpawnLocation, FRotator(0.f, AngleDeg + 180.f, 0.f), Params);
+    if (Enemy)
     {
-        Minion->Init(Manager, Center, AngleDeg, SpawnRadius, HitRadius, Arrival, Arrival - Now);
-        Minion->OnKilledNative.AddUObject(this, &ACyberBeatBoss::HandleMinionKilled);
+        Enemy->Init(Manager, Center, AngleDeg, SpawnRadius, HitRadius, Arrival, FMath::Max(Arrival - Now, 0.3f));
         SpawnFx(SpawnLocation, PoofColor, 400.f);
         SpawnNiagara(SmokeEffect, SpawnLocation);
     }
+    return Enemy;
 }
 
-void ACyberBeatBoss::HandleMinionKilled(ACyberBeatBasicEnemy* Minion)
+void ACyberBeatBoss::UpdateEchoes()
 {
-    DamageBoss(MinionKillDamage);
+    if (PendingEchoes.Num() == 0) return;
+
+    const float Now = Manager->GetSongTimeSeconds();
+    for (int32 i = PendingEchoes.Num() - 1; i >= 0; --i)
+    {
+        if (Now >= PendingEchoes[i].Arrival - EchoTravel)
+        {
+            PlaySfx(EchoSound);
+            TSubclassOf<ACyberBeatBasicEnemy> SpawnClass = EchoClass.Get() ? EchoClass : MinionClass;
+            if (ACyberBeatBasicEnemy* Echo = SpawnOnLane(SpawnClass, PendingEchoes[i].Lane, PendingEchoes[i].Arrival))
+            {
+                Echo->OnKilledNative.AddUObject(this, &ACyberBeatBoss::HandleEchoKilled);
+            }
+            PendingEchoes.RemoveAtSwap(i);
+        }
+    }
 }
+
+void ACyberBeatBoss::HandleMinionKilled(ACyberBeatBasicEnemy* Minion) { DamageBoss(MinionKillDamage); }
+void ACyberBeatBoss::HandleEchoKilled(ACyberBeatBasicEnemy* Echo)     { DamageBoss(EchoKillDamage); }
 
 void ACyberBeatBoss::Kill()
 {
@@ -334,7 +453,12 @@ void ACyberBeatBoss::DamageBoss(int32 Amount)
 
 void ACyberBeatBoss::Defeat()
 {
+    if (State == EBossState::Defeated) return;
     State = EBossState::Defeated;
+
+    ResetPlaybackSpeed();
+    PendingEchoes.Reset();
+    ClearAllPendingLanes();
     if (BossTrack) { for (int32 i = 0; i < ACyberBeatTrack::NumLanes; ++i) { ClearLane(i); } }
 
     // Clear every remaining enemy so nothing hits the core after the win.
@@ -356,7 +480,7 @@ void ACyberBeatBoss::Defeat()
     OnBossDefeated.Broadcast();
 }
 
-// ---------------- helpers ----------------
+// ---------------- lanes, spots, teleport ----------------
 
 int32 ACyberBeatBoss::PickLane()
 {
@@ -372,9 +496,115 @@ int32 ACyberBeatBoss::PickLane()
     return LastLane;
 }
 
+void ACyberBeatBoss::PickRunLanes()
+{
+    PendingLanes.Reset();
+
+    // Later in each cycle (and in later cycles) the runs fan out over several lanes.
+    bMultiRun = RunsDone >= RunsPerCycle - (Cycle + 1);
+
+    TArray<int32> Open;
+    for (int32 i = 0; i < ACyberBeatTrack::NumLanes; ++i)
+    {
+        if (!BossTrack || !BossTrack->IsLaneBlocked(i)) { Open.Add(i); }
+    }
+    if (Open.Num() == 0) { Open.Add(0); }
+
+    const int32 Count = bMultiRun ? FMath::Min3(2 + Cycle, MaxMultiLanes, Open.Num()) : 1;
+    if (Open.Num() > Count) { Open.Remove(LastLane); }
+    for (int32 i = Open.Num() - 1; i > 0; --i) { Open.Swap(i, FMath::RandRange(0, i)); }
+
+    for (int32 i = 0; i < Count && i < Open.Num(); ++i) { PendingLanes.Add(Open[i]); }
+    PendingLane = PendingLanes[0];
+    LastLane = PendingLane;
+}
+
+void ACyberBeatBoss::PickStageSpot()
+{
+    // 8 spots between the lanes, so he never stands in a lane path.
+    int32 Index = StageSpotIndex;
+    while (Index == StageSpotIndex) { Index = FMath::RandRange(0, 7); }
+    StageSpotIndex = Index;
+
+    const float Ang = FMath::DegreesToRadians(22.5f + Index * 45.f);
+    StageLocation = FVector(Center.X + FMath::Cos(Ang) * StageRadius,
+                            Center.Y + FMath::Sin(Ang) * StageRadius, StageZ);
+}
+
+void ACyberBeatBoss::StartStageTeleport()
+{
+    const FVector From = GetActorLocation();
+    SpawnFx(From, DustColor, 500.f);
+    SpawnNiagara(DustEffect, From);
+    PlaySfx(TeleportSound);
+
+    PickStageSpot();
+    SetActorLocation(StageLocation);
+    SetActorHiddenInGame(true);
+    bStageTeleporting = true;
+    TeleportHideLeft = TeleportHideSeconds;
+}
+
+void ACyberBeatBoss::UpdateStageTeleport(float DeltaTime)
+{
+    if (!bStageTeleporting) return;
+
+    TeleportHideLeft -= DeltaTime;
+    if (TeleportHideLeft <= 0.f)
+    {
+        bStageTeleporting = false;
+        SetActorHiddenInGame(false);
+        SpawnFx(StageLocation, PoofColor, 600.f);
+        SpawnNiagara(SmokeEffect, StageLocation);
+        PlaySfx(TeleportSound);
+    }
+}
+
+// ---------------- motion, outline, timeline ----------------
+
+float ACyberBeatBoss::ScaleRatio() const
+{
+    return (BigScale.X > KINDA_SMALL_NUMBER) ? FMath::Clamp(Mesh->GetRelativeScale3D().X / BigScale.X, 0.f, 1.f) : 1.f;
+}
+
+void ACyberBeatBoss::FaceCore()
+{
+    const FVector To = Center - GetActorLocation();
+    if (To.SizeSquared2D() < 1.f) return;
+    SetActorRotation(FRotator(0.f, FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X)) + FacingYawOffset, 0.f));
+}
+
+void ACyberBeatBoss::UpdateBodyMotion(float DeltaTime)
+{
+    MotionTime += DeltaTime;
+    const float Ratio = ScaleRatio();
+    const float Bob  = FMath::Sin(MotionTime * BobHz * TWO_PI) * BobAmplitude * Ratio;
+    const float Sway = FMath::Sin(MotionTime * SwayHz * TWO_PI + 1.3f) * SwayAmplitude * Ratio;
+    const float Roll = FMath::Sin(MotionTime * SwayHz * TWO_PI) * TiltDegrees;
+
+    Mesh->SetRelativeLocation(MeshBaseLocation + FVector(0.f, Sway, Bob));
+    Mesh->SetRelativeRotation(MeshBaseRotation + FRotator(0.f, 0.f, Roll));
+}
+
+void ACyberBeatBoss::UpdateOutline()
+{
+    if (!OutlineMID) return;
+
+    const bool bAlert = (State == EBossState::SummonTelegraph || State == EBossState::RunTelegraph);
+    const float Pulse = 0.65f + 0.35f * FMath::Sin(MotionTime * (bAlert ? 9.f : 3.f));
+    OutlineMID->SetVectorParameterValue(TEXT("OutlineColor"), Cycle == 0 ? BossRimColor : EnrageRimColor);
+    OutlineMID->SetScalarParameterValue(TEXT("Intensity"), OutlineIntensity * Pulse * (bAlert ? 1.5f : 1.f));
+    OutlineMID->SetScalarParameterValue(TEXT("Thickness"), OutlineThickness * FMath::Max(ScaleRatio(), 0.3f));
+}
+
 float ACyberBeatBoss::CycleSpeed() const
 {
     return FMath::Min(FMath::Pow(CycleSpeedUp, static_cast<float>(Cycle)), MaxSpeedMultiplier);
+}
+
+float ACyberBeatBoss::EaseRamp() const
+{
+    return FMath::Clamp(Manager->GetSongTimeSeconds() / FMath::Max(EaseInSeconds, 1.f), 0.f, 1.f);
 }
 
 float ACyberBeatBoss::SnapToBeat(float SongTime) const
@@ -382,6 +612,51 @@ float ACyberBeatBoss::SnapToBeat(float SongTime) const
     const float Interval = 60.f / FMath::Max(Manager->GetBPM(), 1.f);
     return FMath::CeilToFloat(SongTime / Interval) * Interval;
 }
+
+void ACyberBeatBoss::UpdatePlaybackSpeed()
+{
+    if (!Manager->HasSongStarted()) return;
+
+    const float T = Manager->GetSongTimeSeconds();
+    float Target = 1.f;
+    if (T >= SpeedUpStartSeconds)
+    {
+        if (!bSpedUp)
+        {
+            bSpedUp = true;
+            PlaySfx(SpeedUpSound);
+            Shake(ScreechShake * 0.7f, 0.5f);
+            SpawnFx(GetActorLocation(), EnrageRimColor, 900.f, 0.6f);
+        }
+        const float A = FMath::Clamp((T - SpeedUpStartSeconds) / FMath::Max(SpeedUpRampSeconds, 0.1f), 0.f, 1.f);
+        Target = FMath::Lerp(1.f, OverdriveSpeed, A);
+    }
+
+    if (!FMath::IsNearlyEqual(Target, AppliedSpeed, 0.002f))
+    {
+        AppliedSpeed = Target;
+        UGameplayStatics::SetGlobalTimeDilation(this, Target);   // song time follows world time, so charts stay in sync
+        if (bPitchMusicManually) { Manager->SetMusicPitch(Target); }
+    }
+}
+
+void ACyberBeatBoss::ResetPlaybackSpeed()
+{
+    if (FMath::IsNearlyEqual(AppliedSpeed, 1.f, 0.002f)) return;
+    AppliedSpeed = 1.f;
+    if (GetWorld()) { UGameplayStatics::SetGlobalTimeDilation(this, 1.f); }
+    if (bPitchMusicManually && IsValid(Manager)) { Manager->SetMusicPitch(1.f); }
+}
+
+void ACyberBeatBoss::UpdateFightTimer()
+{
+    if (!bEndByTimer || !Manager->HasSongStarted()) return;
+
+    const float EndSongTime = SpeedUpStartSeconds + OverdriveRealSeconds * OverdriveSpeed;
+    if (Manager->GetSongTimeSeconds() >= EndSongTime) { Defeat(); }
+}
+
+// ---------------- helpers ----------------
 
 void ACyberBeatBoss::ShowLaneRamp(int32 Lane, float A)
 {
@@ -395,6 +670,11 @@ void ACyberBeatBoss::ShowLaneRamp(int32 Lane, float A)
 void ACyberBeatBoss::ClearLane(int32 Lane)
 {
     if (BossTrack) { BossTrack->SetLaneColor(Lane, FLinearColor::Black, 0.f); }
+}
+
+void ACyberBeatBoss::ClearAllPendingLanes()
+{
+    for (int32 L : PendingLanes) { ClearLane(L); }
 }
 
 void ACyberBeatBoss::SpawnFx(const FVector& At, const FLinearColor& Color, float Size, float Duration)

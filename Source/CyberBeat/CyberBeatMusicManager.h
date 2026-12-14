@@ -81,6 +81,9 @@ public:
     // Returns whether music playback has finished.
     bool IsSongFinished() const { return bSongFinished; }
 
+        UFUNCTION(BlueprintCallable, Category = "Music Manager")
+    void SetMusicPitch(float Pitch);
+
 
 protected:
 

@@ -68,7 +68,7 @@ protected:
     static constexpr const TCHAR * Level1MapName = TEXT("Lvl_TopDown");
     static constexpr const TCHAR * Level2MapName = TEXT("Lvl_TopDown2");
     static constexpr const TCHAR * TutorialMapName = TEXT("Lvl_Tutorial");
-    static constexpr const TCHAR* Level3MapName = TEXT("Lvl_TopDown3");
+    static constexpr const TCHAR* Level3MapName = TEXT("Lvl_BossLevel");
     
        
     UPROPERTY(EditDefaultsOnly, Category = "Level Info")

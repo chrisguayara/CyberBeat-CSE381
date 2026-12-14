@@ -392,3 +392,8 @@ void ACyberBeatMusicManager::ResumeMusic()
     }
 }
 
+
+void ACyberBeatMusicManager::SetMusicPitch(float Pitch)
+{
+    if (MusicComponent) { MusicComponent->SetPitchMultiplier(Pitch); }
+}
