@@ -53,9 +53,9 @@ protected:
 
     // ---- health ----
     UPROPERTY(EditAnywhere, Category = "Boss|Health", meta = (ClampMin = "1")) int32 MaxHealth = 240;
-    UPROPERTY(EditAnywhere, Category = "Boss|Health") int32 MinionKillDamage = 3;
-    UPROPERTY(EditAnywhere, Category = "Boss|Health") int32 EchoKillDamage = 6;
-    UPROPERTY(EditAnywhere, Category = "Boss|Health") int32 BossHitDamage = 10;
+    UPROPERTY(EditAnywhere, Category = "Boss|Health") int32 MinionKillDamage = 5;    
+    UPROPERTY(EditAnywhere, Category = "Boss|Health") int32 EchoKillDamage = 10;    
+    UPROPERTY(EditAnywhere, Category = "Boss|Health") int32 BossHitDamage = 20;   
     UPROPERTY(EditAnywhere, Category = "Boss|Health") int32 CoreDamageOnReach = 2;
     /** Leave empty. The default bar is built in code. */
     UPROPERTY(EditDefaultsOnly, Category = "Boss|Health") TSubclassOf<UCyberBeatBossHealthWidget> HealthWidgetClass;
@@ -98,8 +98,8 @@ protected:
 
     // ---- song timeline (in song seconds) ----
     UPROPERTY(EditAnywhere, Category = "Boss|Song") float SpeedUpStartSeconds = 101.f;
-    UPROPERTY(EditAnywhere, Category = "Boss|Song") float SpeedUpRampSeconds = 6.f;
-    UPROPERTY(EditAnywhere, Category = "Boss|Song") float OverdriveSpeed = 1.25f;
+    UPROPERTY(EditAnywhere, Category = "Boss|Song") float SpeedUpRampSeconds = 8.f;
+    UPROPERTY(EditAnywhere, Category = "Boss|Song") float OverdriveSpeed = 1.15f;
     /** Real seconds spent in the sped-up part before the fight ends. */
     UPROPERTY(EditAnywhere, Category = "Boss|Song") float OverdriveRealSeconds = 60.f;
     /** true: the level completes when the timeline ends even if he's alive. */
