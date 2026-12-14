@@ -12,6 +12,7 @@ class UMaterialInterface;
 class UMaterialInstanceDynamic;
 class USoundBase;
 class UNiagaraSystem;
+class UUserWidget;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnBossDefeated);
 
@@ -157,6 +158,14 @@ protected:
     UPROPERTY(EditDefaultsOnly, Category = "Boss|Sound") TObjectPtr<USoundBase> SpeedUpSound;
     UPROPERTY(EditDefaultsOnly, Category = "Boss|Sound") TObjectPtr<USoundBase> DefeatSound;
 
+
+    UPROPERTY(EditDefaultsOnly, Category = "Boss|UI")
+    TSubclassOf<UUserWidget> BossAnnouncementWidgetClass;
+
+    UPROPERTY(EditAnywhere, Category = "Boss|UI", meta = (ClampMin = "0.1"))
+    float AnnouncementDuration = 3.f;
+
+
 private:
     // state transitions
     void EnterSummonTelegraph();
@@ -238,4 +247,12 @@ private:
     UPROPERTY() TObjectPtr<ACyberBeatCharacter> Player;
     UPROPERTY() TObjectPtr<UCyberBeatBossHealthWidget> HealthWidget;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> OutlineMID;
+
+
+    void ShowBossAnnouncement();
+    void HideBossAnnouncement();
+    FTimerHandle AnnouncementTimerHandle;
+
+    UPROPERTY()
+    TObjectPtr<UUserWidget> BossAnnouncementWidget;
 };

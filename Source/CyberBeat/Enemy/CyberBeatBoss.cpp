@@ -13,6 +13,7 @@
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
 #include "Sound/SoundBase.h"
+#include "TimerManager.h"
 
 ACyberBeatBoss::ACyberBeatBoss()
 {
@@ -89,6 +90,9 @@ void ACyberBeatBoss::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
     ResetPlaybackSpeed();
     if (HealthWidget) { HealthWidget->RemoveFromParent(); }
+
+    GetWorldTimerManager().ClearTimer(AnnouncementTimerHandle);
+    HideBossAnnouncement();
     Super::EndPlay(EndPlayReason);
 }
 
@@ -119,13 +123,18 @@ void ACyberBeatBoss::Tick(float DeltaTime)
     {
         const float A = FMath::Clamp(StateTime / FMath::Max(IntroSeconds, 0.1f), 0.f, 1.f);
         Mesh->SetRelativeScale3D(FMath::Lerp(FVector::ZeroVector, BigScale, FMath::InterpEaseInOut(0.f, 1.f, A, 2.f)));
+
         if (A >= 1.f)
         {
-            PlaySfx(ScreechSound);              // the roar when he finishes appearing
+            PlaySfx(ScreechSound);
             Shake(ScreechShake * 0.6f, 0.4f);
+
+            ShowBossAnnouncement();
+
             State = EBossState::Waiting;
             StateTime = 0.f;
         }
+
         break;
     }
 
@@ -702,4 +711,32 @@ void ACyberBeatBoss::Shake(float Strength, float Duration)
 {
     if (!Player) { Player = Cast<ACyberBeatCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)); }
     if (Player) { Player->AddShake(Strength, Duration); }
+}
+
+
+void ACyberBeatBoss::ShowBossAnnouncement()
+{
+    if (!BossAnnouncementWidgetClass || BossAnnouncementWidget) return;
+
+    APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
+    if (!PC) return;
+
+   
+    BossAnnouncementWidget = CreateWidget<UUserWidget>(PC, BossAnnouncementWidgetClass);
+    if (!BossAnnouncementWidget) return;
+
+    BossAnnouncementWidget->AddToViewport(100);
+
+
+    GetWorldTimerManager().SetTimer(AnnouncementTimerHandle, this, &ACyberBeatBoss::HideBossAnnouncement, AnnouncementDuration, false);
+}
+
+void ACyberBeatBoss::HideBossAnnouncement()
+{
+
+    if (BossAnnouncementWidget)
+    {
+        BossAnnouncementWidget->RemoveFromParent();
+        BossAnnouncementWidget = nullptr;
+    }
 }
