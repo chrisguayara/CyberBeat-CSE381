@@ -68,7 +68,7 @@ void ACyberBeatSpawner::Tick(float DeltaTime)
     const TArray<FCyberBeatMusicEvent>& Events = Manager->GetMusicEvents();
     const float Now = Manager->GetSongTimeSeconds();
 
-    while (NextEventIndex < Events.Num())
+    while (bSpawnFromChart && NextEventIndex < Events.Num())
     {
         const FCyberBeatMusicEvent& Event = Events[NextEventIndex];
 

@@ -110,4 +110,7 @@ protected:
 
     UPROPERTY()
     TObjectPtr<ACyberBeatTrack> TrackActor;
+
+    UPROPERTY(EditAnywhere, Category = "Spawning")
+    bool bSpawnFromChart = true;
 };

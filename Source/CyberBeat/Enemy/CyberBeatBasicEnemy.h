@@ -11,7 +11,8 @@ class UMaterialInterface;
 class UMaterialInstanceDynamic; 
 class USoundBase;
 class UNiagaraSystem;
-
+class ACyberBeatBasicEnemy;
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnEnemyKilledNative, ACyberBeatBasicEnemy*);
 
 /**
  * An enemy that travels down one lane and reaches the hit zone (the track ring)
@@ -73,7 +74,11 @@ public:
     bool bWasCharged = false;
 
    
- 
+    FOnEnemyKilledNative OnKilledNative;
+
+    /** false = the player's attack ignores it. The boss uses this. */
+    virtual bool IsTargetable() const { return true; }
+    virtual bool IsBoss() const { return false; }
 
 protected:
     /** Called when it reaches the core. Damage the core here once the core exists. */
@@ -81,7 +86,7 @@ protected:
 
     
     
-
+    virtual bool UpdateCustomMovement(float Now) { return false; }
 
     virtual void UpdateEnemyPosition();
 

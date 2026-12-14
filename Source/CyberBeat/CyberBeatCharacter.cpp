@@ -32,6 +32,7 @@
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimMontage.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Enemy/CyberBeatBoss.h"
 
 ACyberBeatCharacter::ACyberBeatCharacter()
 {
@@ -93,7 +94,12 @@ void ACyberBeatCharacter::BeginPlay()
 		LastCoreHealth = Core->GetHealth();
 		Core->OnHealthChanged.AddDynamic(this, &ACyberBeatCharacter::HandleCoreHealthChanged);
 		Core->OnCoreDestroyed.AddDynamic(this, &ACyberBeatCharacter::HandleCoreDestroyed);
-		
+	}
+
+	if (ACyberBeatBoss* Boss = Cast<ACyberBeatBoss>(
+			UGameplayStatics::GetActorOfClass(GetWorld(), ACyberBeatBoss::StaticClass())))
+	{
+		Boss->OnBossDefeated.AddDynamic(this, &ACyberBeatCharacter::HandleSongFinished);   // boss dead = level complete
 	}
 
 
@@ -255,8 +261,6 @@ void ACyberBeatCharacter::Tick(float DeltaSeconds)
 
 	if (ShakeTimeLeft > 0.f)
 	{
-	if (ShakeTimeLeft > 0.f)
-	{
 		ShakeTimeLeft = FMath::Max(ShakeTimeLeft - DeltaSeconds, 0.f);
 		const float Alpha = ShakeTimeLeft / FMath::Max(ShakeDuration, 0.01f);
 		const FVector Jitter(FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-1.f, 1.f), 0.f);
@@ -264,7 +268,7 @@ void ACyberBeatCharacter::Tick(float DeltaSeconds)
 	}
 }
 
-}
+
 void ACyberBeatCharacter::TryAttack(bool bAirAttack)
 
 
@@ -538,16 +542,7 @@ void ACyberBeatCharacter::SaveRunResult(bool bSongCompleted, bool& bOutNewHighSc
 
 
 
-void ACyberBeatCharacter::HandleCoreHealthChanged(int32 Health, int32 MaxHealth)
-{
-    if (Health < LastCoreHealth)
-    {
-        ShakeStrength = DamageShakeStrength;
-        ShakeDuration = DamageShakeDuration;
-        ShakeTimeLeft = ShakeDuration;
-    }
-    LastCoreHealth = Health;
-}
+
 
 void ACyberBeatCharacter::PlayAttackAnimation(bool bAir)
 {
@@ -557,4 +552,10 @@ void ACyberBeatCharacter::PlayAttackAnimation(bool bAir)
 
     const float Rate = Montage->GetPlayLength() / FMath::Max(AttackAnimSeconds, 0.05f);
     Anim->Montage_Play(Montage, Rate);   // restarts if the same montage is already playing
+}
+
+void ACyberBeatCharacter::HandleCoreHealthChanged(int32 Health, int32 MaxHealth)
+{
+    if (Health < LastCoreHealth) { AddShake(DamageShakeStrength, DamageShakeDuration); }
+    LastCoreHealth = Health;
 }

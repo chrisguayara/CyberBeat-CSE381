@@ -168,7 +168,7 @@ void ACyberBeatTrack::Tick(float DeltaSeconds)
 
     if (ActiveAlpha.Num() != NumLanes) return;
 
-    if (!FMath::IsNearlyEqual(LastRadius, TrackRadius))
+     if (!GetActorLocation().Equals(LastCenter, 0.01) || !FMath::IsNearlyEqual(LastRadius, GetGridRadius()))
     {
         PushTrackCenter();
     }
@@ -321,4 +321,13 @@ int32 ACyberBeatTrack::GetNearestOpenLane(int32 Lane) const
         if (!IsLaneBlocked(Down)) return Down;
     }
     return Lane;
+}
+
+void ACyberBeatTrack::SetFourLaneMode(bool bEnable)
+{
+    for (int32 i = 1; i < NumLanes; i += 2)   // odd lanes are the diagonals
+    {
+        const bool bBlockedByConfig = LevelConfig && !LevelConfig->IsLaneActive(i);
+        SetLaneBlocked(i, bEnable || bBlockedByConfig);
+    }
 }

@@ -173,7 +173,7 @@ protected:
     float AttackAnimSeconds = 0.35f;
 
     void PlayAttackAnimation(bool bAir);
-	
+	    
 	
 private:
 
@@ -204,4 +204,6 @@ public:
 	bool bSkipCountdown = false;   
 
 	bool bAttackEnabled = true;
+	void AddShake(float Strength, float Duration) { ShakeStrength = Strength; ShakeDuration = Duration; ShakeTimeLeft = Duration; }
+
 };

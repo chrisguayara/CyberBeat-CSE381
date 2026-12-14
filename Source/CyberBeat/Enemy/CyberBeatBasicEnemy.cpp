@@ -171,6 +171,8 @@ void ACyberBeatBasicEnemy::Tick(float DeltaTime)
         }
     }
 
+    if (UpdateCustomMovement(Now)) { return; }
+
     // ---- hopping, driven by the song clock ----
     // Steps left until the red line, as a continuous number. 0 = exactly on the line at the chart time.
     const float U = (ArrivalSongTime - Now) / StepInterval;
@@ -204,9 +206,9 @@ void ACyberBeatBasicEnemy::Tick(float DeltaTime)
 
     UpdateEnemyPosition();
 }
-
 void ACyberBeatBasicEnemy::Kill()
 {
+    OnKilledNative.Broadcast(this);
     if (bIsPowerup) { Detonate(); }
     PlayDeathEffect();
     Destroy();
@@ -243,6 +245,7 @@ void ACyberBeatBasicEnemy::Detonate()
     {
         ACyberBeatBasicEnemy* Other = *It;
         if (Other == this) continue;
+        if (Other->IsBoss()) continue; 
 
         const float Delta = FMath::Abs(FMath::FindDeltaAngleDegrees(LaneAngleDeg, Other->GetLaneAngleDeg()));
         const bool bOpposite = Delta > 157.5f;
@@ -251,7 +254,7 @@ void ACyberBeatBasicEnemy::Detonate()
     }
     for (ACyberBeatBasicEnemy* V : Victims)
     {
-        if (IsValid(V)) { V->PlayDeathEffect(); V->Destroy(); }
+        if (IsValid(V)) { V->OnKilledNative.Broadcast(V); V->PlayDeathEffect(); V->Destroy(); }
     }
 
     if (ACyberBeatBeam* Beam = GetWorld()->SpawnActor<ACyberBeatBeam>(Center, FRotator::ZeroRotator))
