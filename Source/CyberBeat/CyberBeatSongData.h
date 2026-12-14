@@ -126,4 +126,9 @@ public:
         
     UFUNCTION(BlueprintPure, Category = "Song")
     FText GetDisplayTitle() const;
+
+
+    UPROPERTY(EditAnywhere, Category = "Song", meta = (ClampMin = "0.0"))
+    float EndBufferSeconds = 0.f;
+
 };

@@ -46,8 +46,9 @@ void UCyberBeatSongData::ParseMusicEvents()
 
     if (MusicEvents.Num() == 0 && BPM > 0.f && MusicTrack)
     {
-        const float Duration = MusicTrack->GetDuration();
-        const float Length = (Duration > 0.f && Duration < 36000.f) ? Duration : 180.f;
+        const float Duration = GetLengthSeconds();
+        const float Length = FMath::Max(0.f, Duration - AudioStartOffsetSeconds - EndBufferSeconds);
+
         const float Interval = 60.f / BPM;
         const int32 PerBar = FMath::Max(BeatsPerBar, 1);
 

@@ -61,7 +61,9 @@ void ACyberBeatSpawner::Tick(float DeltaTime)
 {
     Super::Tick(DeltaTime);
 
-    if (!IsValid(Manager)) return;
+    // Only spawn enemies while a song is  playing.
+    if (!IsValid(Manager) || !Manager->HasSongStarted() || Manager->IsSongFinished() || Manager->IsFailed()) return;
+
 
     const TArray<FCyberBeatMusicEvent>& Events = Manager->GetMusicEvents();
     const float Now = Manager->GetSongTimeSeconds();

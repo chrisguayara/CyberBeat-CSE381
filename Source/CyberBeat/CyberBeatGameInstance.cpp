@@ -84,6 +84,7 @@ UCyberBeatSongData* UCyberBeatGameInstance::CreateCustomSongData(FString& ErrorM
     Section.EnemyEveryNBeats = 2;
 
     SongData->Sections.Add(Section);
+    SongData->EndBufferSeconds = 1.f;
     SongData->ParseMusicEvents();
 
 

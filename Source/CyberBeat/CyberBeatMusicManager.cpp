@@ -6,6 +6,9 @@
 #include "Quartz/QuartzSubsystem.h"
 #include "Quartz/AudioMixerClockHandle.h"
 #include "CyberBeatGameInstance.h"
+#include "Enemy/CyberBeatBasicEnemy.h"
+#include "EngineUtils.h"
+
 
 ACyberBeatMusicManager::ACyberBeatMusicManager()
 {
@@ -82,6 +85,9 @@ void ACyberBeatMusicManager::HandleQuartzBeat(
     FName ClockName,EQuartzCommandQuantization QuantizationType,
     int32 NumBars,int32 Beat,float BeatFraction)
 {
+
+    if (bSongFinished || bFailed || bEnding) return;
+
     CurrentBeat++;
     UE_LOG(LogTemp, Warning,
         TEXT("Beat count: %d"),
@@ -113,17 +119,17 @@ void ACyberBeatMusicManager::EndPlay(
 
 float ACyberBeatMusicManager::GetSongTimeSeconds() const
 {
-    if (!MusicComponent || !MusicComponent->IsPlaying() || !GetWorld())
+
+    if (!bSongStarted || !SongData || !GetWorld()) return 0.f;
+
+    if (bSongFinished)
     {
-        return 0.0f;
+        return SongData->GetLengthSeconds() - SongData->AudioStartOffsetSeconds;
     }
 
-    const double ElapsedTime =
-        GetWorld()->GetTimeSeconds() - MusicStartTime;
+    const double ElapsedTime = GetWorld()->GetTimeSeconds() - MusicStartTime;
 
-    return static_cast<float>(
-        ElapsedTime - SongData->AudioStartOffsetSeconds
-        );
+    return static_cast<float>(ElapsedTime - SongData->AudioStartOffsetSeconds);
 }
 
 EBeatTimingResult ACyberBeatMusicManager::JudgeInput(
@@ -277,18 +283,22 @@ void ACyberBeatMusicManager::Tick(float DeltaTime)
     Super::Tick(DeltaTime);
 
     // Detect the end of a custom song
-    if (bUseCustomSong && bSongStarted && !bSongFinished && !bFailed && !bEnding && MusicComponent && MusicComponent->IsPlaying())
+ 
+    if (bUseCustomSong && bSongStarted && !bSongFinished && !bFailed && !bEnding && MusicComponent && SongData)
     {
-        const float ElapsedTime = GetSongTimeSeconds() + SongData->AudioStartOffsetSeconds;
-        const float Duration = GetSongDurationSeconds();
+        
+        const float ElapsedTime = GetWorld()->GetTimeSeconds() - MusicStartTime;
+        const float Duration = SongData->GetLengthSeconds();
 
         if (Duration > 0.f && ElapsedTime >= Duration)
         {
+
             MusicComponent->Stop();
             HandleAudioFinished();
             return;
         }
     }
+
 
 
     if (!bFailed || !MusicComponent) return;
@@ -310,6 +320,22 @@ void ACyberBeatMusicManager::HandleAudioFinished()
 {
 	if (bFailed || bEnding || bSongFinished) return;
 	bSongFinished = true;
+
+    // Stop generating beat events once the song finishes.
+    if (UQuartzClockHandle* Handle = ClockHandle.Get())
+    {
+        Handle->StopClock(this, true, Handle);
+    }
+
+    if (bUseCustomSong)
+    {
+        for (TActorIterator<ACyberBeatBasicEnemy> It(GetWorld()); It; ++It)
+        {
+            It->Destroy();
+        }
+    }
+
+
 	OnSongFinished.Broadcast();
 }
 

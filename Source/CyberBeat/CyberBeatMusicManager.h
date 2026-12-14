@@ -74,6 +74,14 @@ public:
     void StartSong();
 
     bool IsFailed() const { return bFailed; }
+
+    // Returns whether music playback has started.
+    bool HasSongStarted() const { return bSongStarted; }
+
+    // Returns whether music playback has finished.
+    bool IsSongFinished() const { return bSongFinished; }
+
+
 protected:
 
     UPROPERTY(EditAnywhere, Category = "Music")
