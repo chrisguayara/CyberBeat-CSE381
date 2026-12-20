@@ -173,6 +173,16 @@ protected:
     float AttackAnimSeconds = 0.35f;
 
     void PlayAttackAnimation(bool bAir);
+
+	// Number of consecutive successful attacks needed to heal the core.
+	UPROPERTY(EditAnywhere, Category = "Combat|Combo Healing", meta = (ClampMin = "1"))
+	int32 ComboHealInterval = 5;
+
+	UPROPERTY(EditAnywhere, Category = "Combat|Combo Healing", meta = (ClampMin = "1"))
+	int32 ComboHealAmount = 1;
+
+	UPROPERTY(EditAnywhere, Category = "Combat|Combo Healing")
+	bool bEnableComboHealing = true;
 	    
 	
 private:

@@ -80,6 +80,8 @@ protected:
     UPROPERTY(EditAnywhere, Category = "Boss|Pacing") float CycleSpeedUp = 1.2f;
     UPROPERTY(EditAnywhere, Category = "Boss|Pacing") float MaxSpeedMultiplier = 1.6f;
     UPROPERTY(EditAnywhere, Category = "Boss|Pacing") float BlinkHz = 3.f;
+    UPROPERTY(EditAnywhere, Category = "Boss|Pacing", meta = (ClampMin = "0.01"))
+    float BossStepDuration = 0.15f;
 
     // ---- phase 1 movement ----
     UPROPERTY(EditAnywhere, Category = "Boss|Teleport", meta = (ClampMin = "0.0", ClampMax = "1.0")) float TeleportChance = 0.6f;
@@ -255,4 +257,10 @@ private:
 
     UPROPERTY()
     TObjectPtr<UUserWidget> BossAnnouncementWidget;
+
+    // Number of beat steps to reach the attack zone.
+    int32 RunStepsToHitZone = 1;
+
+    // Distance covered by each step.
+    float RunStepDistance = 0.f;
 };

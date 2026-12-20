@@ -87,7 +87,7 @@ protected:
     
     
     virtual bool UpdateCustomMovement(float Now) { return false; }
-
+    void UpdateBeatMovement(float Now);
     virtual void UpdateEnemyPosition();
 
     UPROPERTY(VisibleAnywhere, Category = "Components")

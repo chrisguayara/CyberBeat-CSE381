@@ -172,32 +172,9 @@ void ACyberBeatBasicEnemy::Tick(float DeltaTime)
     }
 
     if (UpdateCustomMovement(Now)) { return; }
+    UpdateBeatMovement(Now);
 
-    // ---- hopping, driven by the song clock ----
-    // Steps left until the red line, as a continuous number. 0 = exactly on the line at the chart time.
-    const float U = (ArrivalSongTime - Now) / StepInterval;
-    const int32 Level = FMath::CeilToInt(U);
-    const float TimeToNextLevel = (U - (Level - 1)) * StepInterval;
-
-    float Effective = static_cast<float>(Level);
-    if (TimeToNextLevel < BeatMoveDuration)
-    {
-        const float A = 1.f - TimeToNextLevel / BeatMoveDuration;
-        Effective -= FMath::InterpEaseOut(0.f, 1.f, A, 2.f);
-
-        if (Level != LastHopLevel)
-        {
-            LastHopLevel = Level;
-            // Only the nearest few enemies make noise, otherwise dense charts turn to mush.
-            if (MoveSound && GlowTarget > 0.f)
-            {
-                UGameplayStatics::PlaySoundAtLocation(this, MoveSound, GetActorLocation(), MoveSoundVolume);
-            }
-        }
-    }
-
-    CurrentRadius = FMath::Min(HitRadius + Effective * StepDistance, SpawnRadius);
-
+    // Regular enemies are destroyed when they reach the core.
     if (CurrentRadius <= CoreRadius)
     {
         ReachCore();
@@ -206,6 +183,35 @@ void ACyberBeatBasicEnemy::Tick(float DeltaTime)
 
     UpdateEnemyPosition();
 }
+
+void ACyberBeatBasicEnemy::UpdateBeatMovement(float Now)
+{
+    const float U = (ArrivalSongTime - Now) / StepInterval;
+    const int32 Level = FMath::CeilToInt(U);
+    const float TimeToNextLevel = (U - (Level - 1)) * StepInterval;
+
+    float Effective = static_cast<float>(Level);
+
+    if (TimeToNextLevel < BeatMoveDuration)
+    {
+        const float A = 1.f - TimeToNextLevel / BeatMoveDuration;
+        Effective -= FMath::InterpEaseOut(0.f, 1.f, A, 2.f);
+
+        if (Level != LastHopLevel)
+        {
+            LastHopLevel = Level;
+
+            if (MoveSound && (GlowTarget > 0.f || IsBoss()))
+            {
+                UGameplayStatics::PlaySoundAtLocation(this, MoveSound, GetActorLocation(), MoveSoundVolume);
+            }
+        }
+    }
+
+    CurrentRadius = FMath::Min(HitRadius + Effective * StepDistance, SpawnRadius);
+}
+
+
 void ACyberBeatBasicEnemy::Kill()
 {
     OnKilledNative.Broadcast(this);

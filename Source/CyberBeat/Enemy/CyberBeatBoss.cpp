@@ -227,13 +227,16 @@ bool ACyberBeatBoss::UpdateCustomMovement(float Now)
 {
     if (State == EBossState::Running)
     {
-        const float Speed = (SpawnRadius - HitRadius) / FMath::Max(RunTime, 0.1f);   // constant cm per second
-        CurrentRadius = FMath::Min(HitRadius + (ArrivalSongTime - Now) * Speed, SpawnRadius);
+        UpdateBeatMovement(Now);
         UpdateEnemyPosition();
 
-        if (CurrentRadius <= CoreRadius) { ReachedCore(); }
+        if (CurrentRadius <= CoreRadius)
+        {
+            ReachedCore();
+        }
     }
-    return true;   // the boss never uses the beat hops
+
+    return true;
 }
 
 // ---------------- state transitions ----------------
@@ -289,9 +292,18 @@ void ACyberBeatBoss::EnterRunning()
     StateTime = 0.f;
 
     const float Now = Manager->GetSongTimeSeconds();
-    ArrivalSongTime = SnapToBeat(Now + RunTravelSeconds / CycleSpeed());   // moves smoothly, lands on a beat
+
+    ArrivalSongTime = SnapToBeat(Now + RunTravelSeconds / CycleSpeed());
     RunTime = ArrivalSongTime - Now;
     EchoTravel = RunTime;
+
+    StepInterval = (60.f / FMath::Max(Manager->GetBPM(), 1.f)) * FMath::Max(BeatsPerMove, 1);
+    BeatMoveDuration = FMath::Min(BeatMoveDuration, StepInterval);
+    TotalSteps = FMath::Max(1, FMath::CeilToInt(RunTime / StepInterval));
+    StepDistance = (SpawnRadius - HitRadius) / TotalSteps;
+
+    LastHopLevel = INT32_MAX;
+
 
     PendingLane = PendingLanes.Num() > 0 ? PendingLanes[0] : 0;
     LaneAngleDeg = PendingLane * 45.f;

@@ -340,6 +340,16 @@ void ACyberBeatCharacter::TryAttack(bool bAirAttack)
 	if (ACyberBeatPlayerState* ScoreState = GetPlayerState<ACyberBeatPlayerState>())
 	{
 		ScoreState->RegisterHit(Result);
+
+		// Heal the core when player builds combo
+		if (bEnableComboHealing && Result != EBeatTimingResult::Miss && ScoreState->Combo > 0 && ScoreState->Combo % FMath::Max(ComboHealInterval, 1) == 0)
+		{
+			if (ACyberBeatCore* Core = Cast<ACyberBeatCore>(UGameplayStatics::GetActorOfClass(GetWorld(), ACyberBeatCore::StaticClass())))
+			{
+				Core->Heal(ComboHealAmount);
+			}
+		}
+
 	}
 
 	UE_LOG(LogTemp, Warning, TEXT("Attack: %s, offset %.1f ms, enemy %s"),
@@ -527,7 +537,7 @@ void ACyberBeatCharacter::SaveRunResult(bool bSongCompleted, bool& bOutNewHighSc
 		{
 			const ACyberBeatCore * Core = Cast<ACyberBeatCore>(
 			UGameplayStatics::GetActorOfClass(GetWorld(), ACyberBeatCore::StaticClass()));
-			const bool bCoreUntouched = Core && Core->GetHealth() >= Core->GetMaxHealth();
+			const bool bCoreUntouched = Core && !Core->HasTakenDamage();
 			const bool bLandedHits = (ScoreState->PerfectCount + ScoreState->GoodCount) > 0;
 		
 			bOutFullCombo = ScoreState->MissCount == 0 && bLandedHits && bCoreUntouched;

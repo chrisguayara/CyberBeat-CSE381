@@ -12,6 +12,7 @@ class UStaticMesh;
 class USoundBase;
 class UNiagaraSystem;
 
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnCoreHealthChanged, int32, Health, int32, MaxHealth);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnCoreDestroyed);
 
@@ -46,8 +47,18 @@ public:
 
 	virtual void Tick(float DeltaSeconds) override;
 
+	// Restores core health
+	void Heal(int32 Amount);
+
+	// Returns if the core has taken damage
+	UFUNCTION(BlueprintPure, Category = "Core")
+	bool HasTakenDamage() const { return bHasTakenDamage; }
+
+
 protected:
 	virtual void OnConstruction(const FTransform& Transform) override;
+
+	
 
 	UPROPERTY(VisibleAnywhere, Category = "Components")
 	TObjectPtr<USceneComponent> Root;
@@ -89,11 +100,23 @@ protected:
 	float FlashDuration = 0.4f;
 
 	UPROPERTY(EditAnywhere, Category = "Health", meta = (ClampMin = "1"))
-	int32 MaxHealth = 10;
+	int32 MaxHealth = 20;
+
+
+
+
+
+
 private:
 	FVector BaseMeshScale = FVector::OneVector;
 	float FlashTimeLeft = 0.f;
 
-
 	int32 CurrentHealth = 0;
+
+
+
+	// Tracks if the core has taken damage 
+	bool bHasTakenDamage = false;
+
+
 };
