@@ -53,7 +53,7 @@ protected:
     TObjectPtr<UStaticMeshComponent> OutlineMesh;
 
     // ---- health ----
-    UPROPERTY(EditAnywhere, Category = "Boss|Health", meta = (ClampMin = "1")) int32 MaxHealth = 240;
+    UPROPERTY(EditAnywhere, Category = "Boss|Health", meta = (ClampMin = "1")) int32 MaxHealth = 300;
     UPROPERTY(EditAnywhere, Category = "Boss|Health") int32 MinionKillDamage = 5;    
     UPROPERTY(EditAnywhere, Category = "Boss|Health") int32 EchoKillDamage = 10;    
     UPROPERTY(EditAnywhere, Category = "Boss|Health") int32 BossHitDamage = 20;   
@@ -98,6 +98,17 @@ protected:
     UPROPERTY(EditDefaultsOnly, Category = "Boss|Attacks") TSubclassOf<ACyberBeatBasicEnemy> FastMinionClass;
     /** The extra copies in a multi-lane run. Falls back to MinionClass. */
     UPROPERTY(EditDefaultsOnly, Category = "Boss|Attacks") TSubclassOf<ACyberBeatBasicEnemy> EchoClass;
+    /** Minions launched together by one summon . */
+    UPROPERTY(EditAnywhere, Category = "Boss|Attacks", meta = (ClampMin = "1")) int32 WaveSize = 2;
+    UPROPERTY(EditAnywhere, Category = "Boss|Attacks", meta = (ClampMin = "0")) int32 WaveIncrease = 1;
+    UPROPERTY(EditAnywhere, Category = "Boss|Attacks", meta = (ClampMin = "1")) int32 MaxWaveSize = 4;
+    /** Minimum beats between any two minion arrivals. */
+    UPROPERTY(EditAnywhere, Category = "Boss|Attacks", meta = (ClampMin = "0.5")) float MinionSpacingBeats = 2.f;
+    /** Flying minions */
+    UPROPERTY(EditDefaultsOnly, Category = "Boss|Attacks") TSubclassOf<ACyberBeatBasicEnemy> FlyingMinionClass;
+    UPROPERTY(EditAnywhere, Category = "Boss|Attacks", meta = (ClampMin = "0.0", ClampMax = "1.0")) float FlyingMinionChance = 0.25f;
+    UPROPERTY(EditAnywhere, Category = "Boss|Attacks", meta = (ClampMin = "0.0", ClampMax = "1.0")) float FlyingChanceGrowthPerCycle = 0.1f;
+
 
     // ---- song timeline (in song seconds) ----
     UPROPERTY(EditAnywhere, Category = "Boss|Song") float SpeedUpStartSeconds = 101.f;
@@ -263,4 +274,8 @@ private:
 
     // Distance covered by each step.
     float RunStepDistance = 0.f;
+
+    void PickLanes(int32 Count);
+    TArray<int32> WaveLanes;
+    float LastMinionArrival = -1000.f;
 };

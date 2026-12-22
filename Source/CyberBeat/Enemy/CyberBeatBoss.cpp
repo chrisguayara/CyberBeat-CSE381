@@ -149,12 +149,15 @@ void ACyberBeatBoss::Tick(float DeltaTime)
     {
         const float Dur = (SummonTelegraphSeconds / CycleSpeed()) * (1.f + 0.5f * (1.f - EaseRamp()));
         const float A = FMath::Clamp(StateTime / Dur, 0.f, 1.f);
-        ShowLaneRamp(PendingLane, A);
+        for (int32 L : WaveLanes) { ShowLaneRamp(L, A); }
         if (A >= 1.f)
         {
-            ClearLane(PendingLane);
-            LaunchMinion(PendingLane);
-            ++MinionsLaunched;
+            for (int32 L : WaveLanes)
+            {
+                ClearLane(L);
+                LaunchMinion(L);
+                ++MinionsLaunched;
+            }
             EnterSummonCooldown();
         }
         break;
@@ -163,11 +166,14 @@ void ACyberBeatBoss::Tick(float DeltaTime)
     case EBossState::SummonCooldown:
     {
         const bool bLast = MinionsLaunched >= MinionsPerCycle;
-        const float Dur = bLast ? (MinionTravelSeconds / CycleSpeed() + 1.f)
-                                : (SummonGapSeconds / CycleSpeed()) * (1.f + (1.f - EaseRamp()));
+        const float BeatSeconds = 60.f / FMath::Max(Manager->GetBPM(), 1.f);
+        const float StaggerExtra = FMath::Max(WaveLanes.Num() - 1, 0) * MinionSpacingBeats * BeatSeconds;
+        const float Dur = bLast ? (MinionTravelSeconds / CycleSpeed() + 1.f + StaggerExtra)
+            : (SummonGapSeconds / CycleSpeed()) * (1.f + (1.f - EaseRamp()));
         if (StateTime >= Dur)
         {
-            if (bLast) { EnterShrinking(); } else { EnterSummonTelegraph(); }
+            if (bLast) { EnterShrinking(); }
+            else { EnterSummonTelegraph(); }
         }
         break;
     }
@@ -245,9 +251,26 @@ void ACyberBeatBoss::EnterSummonTelegraph()
 {
     State = EBossState::SummonTelegraph;
     StateTime = 0.f;
-    PendingLane = PickLane();
+    const int32 Wanted = FMath::Clamp(WaveSize + Cycle * WaveIncrease, 1, FMath::Max(MaxWaveSize, 1));
+    PickLanes(Wanted);
+    PendingLane = WaveLanes[0];
     PlaySfx(SummonSound);
 }
+
+void ACyberBeatBoss::PickLanes(int32 Count)
+{
+    WaveLanes.Reset();
+    WaveLanes.Add(PickLane()); 
+
+    TArray<int32> Open;
+    for (int32 i = 0; i < ACyberBeatTrack::NumLanes; ++i)
+    {
+        if (i != WaveLanes[0] && (!BossTrack || !BossTrack->IsLaneBlocked(i))) { Open.Add(i); }
+    }
+    for (int32 i = Open.Num() - 1; i > 0; --i) { Open.Swap(i, FMath::RandRange(0, i)); }
+    for (int32 i = 0; i < Open.Num() && WaveLanes.Num() < Count; ++i) { WaveLanes.Add(Open[i]); }
+}
+
 
 void ACyberBeatBoss::EnterSummonCooldown()
 {
@@ -357,15 +380,22 @@ void ACyberBeatBoss::LaunchMinion(int32 Lane)
 {
     PlaySfx(MinionLaunchSound);
 
+    const float FlyChance = FMath::Min(FlyingMinionChance + FlyingChanceGrowthPerCycle * Cycle, 0.6f);
+    const bool bFlying = FlyingMinionClass.Get() != nullptr && FMath::FRand() < FlyChance;
+
     const float FastChance = FMath::Min(FastMinionChance + 0.08f * Cycle, 0.6f);
-    const bool bFast = FMath::FRand() < FastChance;
+    const bool bFast = !bFlying && FMath::FRand() < FastChance;   // flying minions are never also "fast"
 
     float Travel = (MinionTravelSeconds / CycleSpeed()) * (1.f + 0.4f * (1.f - EaseRamp()));
     if (bFast) { Travel *= FastMinionTravelFactor; }
-    const float Arrival = SnapToBeat(Manager->GetSongTimeSeconds() + Travel);
+    float Arrival = SnapToBeat(Manager->GetSongTimeSeconds() + Travel);
+    const float Spacing = MinionSpacingBeats * (60.f / FMath::Max(Manager->GetBPM(), 1.f));
+    Arrival = FMath::Max(Arrival, LastMinionArrival + Spacing);
+    LastMinionArrival = Arrival;
 
     TSubclassOf<ACyberBeatBasicEnemy> SpawnClass = MinionClass;
-    if (bFast && FastMinionClass.Get() != nullptr) { SpawnClass = FastMinionClass; }
+    if (bFlying) { SpawnClass = FlyingMinionClass; }
+    else if (bFast && FastMinionClass.Get() != nullptr) { SpawnClass = FastMinionClass; }
 
     if (ACyberBeatBasicEnemy* Minion = SpawnOnLane(SpawnClass, Lane, Arrival))
     {
