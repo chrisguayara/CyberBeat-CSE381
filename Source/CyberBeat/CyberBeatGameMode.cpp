@@ -38,6 +38,6 @@ void ACyberBeatGameMode::ReturnToMainMenu()
 {
     UGameplayStatics::OpenLevel(
         this,
-        FName("MainMenu")
+        FName("/Game/User_Interface/MainMenu")
     );
 }

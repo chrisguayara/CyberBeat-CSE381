@@ -106,7 +106,7 @@ void UCyberBeatCustomSongWidget::HandlePlayClicked()
 
     GI->SetCustomSong(SelectedFilePath, BPM, Offset);
 
-    UGameplayStatics::OpenLevel(this, FName(TEXT("Lvl_Custom")));
+    UGameplayStatics::OpenLevel(this, FName(TEXT("/Game/TopDown/Lvl_Custom")));
 }
 
 void UCyberBeatCustomSongWidget::HandleBackClicked()

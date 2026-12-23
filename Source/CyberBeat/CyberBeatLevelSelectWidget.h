@@ -65,10 +65,10 @@ protected:
     void HandleBack();
 
     // Map names, used to open the levels and to look up their saved high scores
-    static constexpr const TCHAR * Level1MapName = TEXT("Lvl_TopDown");
-    static constexpr const TCHAR * Level2MapName = TEXT("Lvl_TopDown2");
-    static constexpr const TCHAR * TutorialMapName = TEXT("Lvl_Tutorial");
-    static constexpr const TCHAR* Level3MapName = TEXT("Lvl_BossLevel");
+    static constexpr const TCHAR * Level1MapName = TEXT("/Game/TopDown/Lvl_TopDown");
+    static constexpr const TCHAR * Level2MapName = TEXT("/Game/TopDown/Lvl_TopDown2");
+    static constexpr const TCHAR * TutorialMapName = TEXT("/Game/TopDown/Lvl_Tutorial");
+    static constexpr const TCHAR* Level3MapName = TEXT("/Game/TopDown/Lvl_BossLevel");
     
        
     UPROPERTY(EditDefaultsOnly, Category = "Level Info")

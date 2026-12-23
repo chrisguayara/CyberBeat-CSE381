@@ -8,6 +8,8 @@
 #include "EngineUtils.h"
 #include "CyberBeatSettingsWidget.h"
 #include "CyberBeatPlayerController.h"
+#include "Engine/World.h"
+
 
 void UCyberBeatPauseMenu::NativeConstruct()
 {
@@ -22,7 +24,8 @@ void UCyberBeatPauseMenu::NativeConstruct()
 void UCyberBeatPauseMenu::OnRestart()
 {
     UGameplayStatics::SetGamePaused(this, false);
-    UGameplayStatics::OpenLevel(this, FName(*UGameplayStatics::GetCurrentLevelName(this)));
+    const FString CurrentPath = UWorld::RemovePIEPrefix(GetWorld()->GetOutermost()->GetName());
+    UGameplayStatics::OpenLevel(this, FName(*CurrentPath));
 }
 
 void UCyberBeatPauseMenu::OnMenu()
